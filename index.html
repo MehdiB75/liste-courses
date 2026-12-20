@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Liste de courses partagée</title>
+  <meta name="theme-color" content="#2f5d3a">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="liste.css">
+  <script type="module" src="liste.js"></script>
+</head>
+<body>
+  <a class="skip" href="#contenu">Aller au contenu</a>
+  <header class="entete">
+    <p class="marque">Courses</p>
+    <p id="qui" class="qui"></p>
+  </header>
+
+  <main id="contenu">
+    <p id="erreur" class="erreur" role="alert" hidden></p>
+    <section id="config" hidden>
+      <h1>Configuration à terminer</h1>
+      <p>Ouvrez le fichier <code>firebase-config.js</code> et collez-y les informations de votre projet Firebase.</p>
+    </section>
+
+    <section id="accueil" hidden aria-labelledby="t-accueil">
+      <h1 id="t-accueil">Liste de courses partagée</h1>
+      <p>Créez une liste, puis envoyez-en le lien à la personne avec qui vous la partagez.</p>
+      <button type="button" id="creer" class="btn">Créer une nouvelle liste</button>
+      <form id="ouvrir" class="bloc">
+        <label for="lien-saisi">Ou ouvrez une liste avec son lien</label>
+        <input id="lien-saisi" type="text" autocomplete="off" required>
+        <button type="submit" class="btn secondaire">Ouvrir</button>
+      </form>
+    </section>
+
+    <section id="prenom-zone" hidden aria-labelledby="t-prenom">
+      <h1 id="t-prenom">Qui êtes-vous ?</h1>
+      <p>Votre prénom s’affichera dans l’activité de la liste.</p>
+      <form id="form-prenom" class="bloc">
+        <label for="champ-prenom">Prénom</label>
+        <input id="champ-prenom" type="text" maxlength="30" autocomplete="given-name" required>
+        <button type="submit" class="btn">Continuer</button>
+      </form>
+    </section>
+
+    <section id="liste" hidden aria-labelledby="titre-label">
+      <label id="titre-label" for="titre" class="petit">Titre de la liste (modifiable)</label>
+      <input id="titre" class="titre" type="text" maxlength="60">
+
+      <form id="form-ajout" class="ajout">
+        <label for="nouvel-article" class="sr-only">Nouvel article</label>
+        <input id="nouvel-article" type="text" maxlength="80" placeholder="Ajouter un article" autocomplete="off" required>
+        <button type="submit" class="btn">Ajouter</button>
+      </form>
+
+      <h2>Articles</h2>
+      <p id="vide" class="doux">Aucun article pour l’instant.</p>
+      <ul id="articles" class="articles"></ul>
+
+      <h2>Activité</h2>
+      <ul id="journal" class="journal"></ul>
+
+      <h2>Partager</h2>
+      <div class="bloc">
+        <label for="lien">Lien de la liste</label>
+        <input id="lien" type="text" readonly>
+        <button type="button" id="copier" class="btn secondaire">Copier le lien</button>
+        <button type="button" id="changer-prenom" class="btn secondaire">Changer de prénom</button>
+      </div>
+    </section>
+  </main>
+
+  <p id="annonce" class="sr-only" role="status" aria-live="polite"></p>
+</body>
+</html>
