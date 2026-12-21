@@ -1,8 +1,12 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getFirestore, doc, collection, setDoc, updateDoc, addDoc, deleteDoc, onSnapshot, query, orderBy, limit }
+import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, waitForPendingWrites,
+  doc, collection, setDoc, updateDoc, addDoc, deleteDoc, onSnapshot, query, orderBy, limit }
   from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { firebaseConfig } from "./firebase-config.js?v=6";
-import { LANGUES, langue, changerLangue, t, appliquerTextes } from "./langues.js?v=6";
+import { firebaseConfig } from "./firebase-config.js?v=7";
+import { LANGUES, langue, changerLangue, t, appliquerTextes } from "./langues.js?v=7";
+import { RAYONS, classer, ordreRayon, emojiRayon } from "./catalogue.js?v=7";
+import { activerGlisser } from "./glisser.js?v=7";
+import { changerModeMagasin, modeMagasinActif, modeMagasinMemorise } from "./magasin.js?v=7";
 
 const $ = (id) => document.getElementById(id);
 const SECTIONS = ["config", "accueil", "prenom-zone", "liste"];
@@ -98,7 +102,7 @@ function preparerLangues() {
     aRafraichir.forEach((fn) => fn());
   });
   appliquerTextes();
-  surChangementDeLangue(() => { if (prenom) $("qui").textContent = t("vous", { prenom }); });
+  surChangementDeLangue(() => { if (prenom) $("qui").replaceChildren(creerAvatar(prenom), quiTexte()); });
   surChangementDeLangue(() => { if (!$("liste").hidden) return; document.title = t("titrePage"); });
   document.title = t("titrePage");
 }
@@ -153,13 +157,91 @@ function annoncer(texte) {
   setTimeout(() => { zone.textContent = texte; }, 50);
 }
 
+// ---------- Avatars : une couleur et une initiale par personne ----------
+const COULEURS_AVATAR = ["#e2196f", "#6b2bd9", "#0b7a5b", "#b5501a", "#1c6dd0", "#8c2f9e", "#a3471f", "#2f6b3a"];
+function couleurAvatar(nom) {
+  // Le même prénom donne toujours la même couleur, sur tous les téléphones
+  let somme = 0;
+  for (const lettre of nom.toLowerCase()) somme = (somme * 31 + lettre.codePointAt(0)) % 100000;
+  return COULEURS_AVATAR[somme % COULEURS_AVATAR.length];
+}
+function quiTexte() {
+  const texte = document.createElement("span");
+  texte.className = "qui-texte";
+  texte.textContent = t("vous", { prenom });
+  return texte;
+}
+function creerAvatar(nom) {
+  const rond = document.createElement("span");
+  rond.className = "avatar";
+  majAvatar(rond, nom);
+  return rond;
+}
+function majAvatar(rond, nom) {
+  rond.hidden = !nom;
+  if (!nom) return;
+  rond.textContent = [...nom.trim()][0].toUpperCase();
+  rond.style.background = couleurAvatar(nom.trim());
+  rond.title = t("ajoutePar", { par: nom });
+  rond.setAttribute("role", "img");
+  rond.setAttribute("aria-label", t("ajoutePar", { par: nom }));
+}
+
+// ---------- Suggestions : les anciens articles, mémorisés sur l'appareil ----------
+function historique() {
+  try { return JSON.parse(lire("historique")) || []; } catch (e) { return []; }
+}
+function retenir(noms) {
+  const liste = historique();
+  for (const nom of noms) {
+    const i = liste.findIndex((n) => n.toLowerCase() === nom.toLowerCase());
+    if (i >= 0) liste.splice(i, 1);
+    liste.unshift(nom);   // le plus récent en premier
+  }
+  ecrire("historique", JSON.stringify(liste.slice(0, 300)));
+  remplirSuggestions();
+}
+function remplirSuggestions() {
+  // <datalist> : le navigateur affiche lui-même les propositions qui contiennent ce qu'on tape
+  $("suggestions").replaceChildren(...historique().map((nom) => {
+    const option = document.createElement("option");
+    option.value = nom;
+    return option;
+  }));
+}
+
+// ---------- Hors ligne : bandeau et message de synchronisation ----------
+function preparerHorsLigne() {
+  const maj = () => { $("hors-ligne").hidden = navigator.onLine; };
+  window.addEventListener("offline", maj);
+  window.addEventListener("online", async () => {
+    maj();
+    try { await waitForPendingWrites(db); pop(t("popSynchro"), "liste"); } catch (e) { /* rien à faire */ }
+  });
+  maj();
+}
+
+// Service worker : permet d'ouvrir l'appli sans réseau (voir sw.js)
+if ("serviceWorker" in navigator && window.isSecureContext) {
+  navigator.serviceWorker.register("sw.js").catch((e) => console.warn("Service worker", e));
+}
+
 // ---------- Démarrage ----------
 function demarrer() {
   preparerLangues();
   preparerThemes();
   popEnAttente();
   if (!firebaseConfig.apiKey || firebaseConfig.apiKey.startsWith("COLLE")) { montrer("config"); return; }
-  db = getFirestore(initializeApp(firebaseConfig));
+  // Hors ligne : Firestore garde une copie de la liste dans le téléphone (IndexedDB)
+  // et met de côté les changements faits sans réseau, puis les envoie au retour du réseau.
+  const app = initializeApp(firebaseConfig);
+  try {
+    db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
+  } catch (e) {
+    console.warn("Cache hors ligne indisponible", e);
+    db = getFirestore(app);
+  }
+  preparerHorsLigne();
 
   if (!listeId) {
     const derniere = lire("derniereListe");
@@ -193,7 +275,8 @@ async function creerListe() {
   const id = crypto.randomUUID();
   const titre = t("nouvelleListe");
   try {
-    await avecDelai(setDoc(doc(db, "listes", id), { titre, maj: Date.now() }));
+    const ecriture = setDoc(doc(db, "listes", id), { titre, maj: Date.now() });
+    if (navigator.onLine) await avecDelai(ecriture);   // hors ligne : elle partira au retour du réseau
     memoriser(id, titre);
     popApresChargement("popListeCreee", {}, "liste");
     location.href = "?liste=" + id + "&nouvelle=1";
@@ -247,7 +330,7 @@ $("changer-prenom").addEventListener("click", () => {
 // ---------- La liste, en direct ----------
 function ouvrirListe() {
   montrer("liste");
-  $("qui").textContent = t("vous", { prenom });
+  $("qui").replaceChildren(creerAvatar(prenom), quiTexte());
   $("lien").value = location.origin + location.pathname + "?liste=" + listeId;
   majPartage();
   surChangementDeLangue(majPartage);
@@ -265,7 +348,12 @@ function ouvrirListe() {
 
   // Titre
   onSnapshot(refListe, (snap) => {
-    if (!snap.exists()) { setDoc(refListe, { titre: t("titreDefaut"), maj: Date.now() }); return; }
+    if (!snap.exists()) {
+      // Hors ligne, une liste jamais ouverte sur ce téléphone n'est pas encore dans la copie locale :
+      // on attend le réseau au lieu de la recréer (on écraserait son vrai titre).
+      if (!snap.metadata.fromCache) setDoc(refListe, { titre: t("titreDefaut"), maj: Date.now() });
+      return;
+    }
     if (document.activeElement !== $("titre")) $("titre").value = snap.data().titre;
     document.title = snap.data().titre + " – " + t("marque");
     titreActuel = snap.data().titre;
@@ -284,14 +372,15 @@ function ouvrirListe() {
     if (!titre) return;
     memoriser(listeId, titre);
     pop(t("popListeRenommee", { titre }), "liste");
-    await updateDoc(refListe, { titre, maj: Date.now() });
-    await noter("renommage", titre);
+    await Promise.all([updateDoc(refListe, { titre, maj: Date.now() }), noter("renommage", titre)]);
   });
   $("titre").addEventListener("keydown", (e) => { if (e.key === "Enter") $("titre").blur(); });
 
   // Articles
-  // Chaque ligne : case à cocher, nom, quantité (1 à 9), Modifier, Retirer.
-  // En mode « modification », le nom devient un champ texte.
+  // Chaque ligne (<li>) contient :
+  //  - deux fonds colorés, visibles quand on glisse la carte (cocher à droite, supprimer à gauche) ;
+  //  - la carte : case à cocher, emoji, nom, avatar, quantité, Modifier, Retirer.
+  // Les lignes sont rangées par rayon (voir ranger()).
   const lignes = new Map();
   const avecQte = (nom, qte) => (qte > 1 ? `${nom} ×${qte}` : nom);
 
@@ -322,41 +411,53 @@ function ouvrirListe() {
     return menu;
   }
 
+  const element = (balise, classe) => { const el = document.createElement(balise); el.className = classe; return el; };
+
+  // Les trois actions sur un article, utilisées par les boutons ET par le glissement
+  const cocher = (id, fait) => updateDoc(doc(refArticles, id), { fait });
+  function supprimer(id, nom) {
+    pop(t("popRetrait", { nom }), "retrait");
+    annoncer(t("annonceRetrait", { nom }));
+    return Promise.all([deleteDoc(doc(refArticles, id)), noter("retrait", nom)]);
+  }
+
   function creerLigne(id, d) {
-    const li = document.createElement("li");
+    const li = element("li", "ligne");
+    const fondCocher = element("div", "fond fond-droite");
+    const fondSupprimer = element("div", "fond fond-gauche");
+    const carte = element("div", "carte");
     const case_ = document.createElement("input");
     case_.type = "checkbox";
     case_.id = "a-" + id;
-    const etiquette = document.createElement("label");
+    const emoji = element("span", "emoji");
+    emoji.setAttribute("aria-hidden", "true");
+    const etiquette = element("label", "nom");
     etiquette.htmlFor = case_.id;
-    etiquette.className = "nom";
-    const champ = document.createElement("input");   // champ de modification, caché au départ
+    const champ = element("input", "champ-nom");   // champ de modification, caché au départ
     champ.type = "text";
     champ.maxLength = 80;
-    champ.className = "champ-nom";
     champ.hidden = true;
+    const avatar = creerAvatar("");
     const qte = menuQuantite("q-" + id);
-    const modifier = document.createElement("button");
+    const modifier = element("button", "modifier");
     modifier.type = "button";
-    modifier.className = "modifier";
-    const retirer = document.createElement("button");
+    const retirer = element("button", "retirer");
     retirer.type = "button";
-    retirer.className = "retirer";
-    const actions = document.createElement("div");
-    actions.className = "actions";
+    const actions = element("div", "actions");
     actions.append(zoneQuantite(qte), modifier, retirer);
-    li.append(case_, etiquette, champ, actions);
+    carte.append(case_, emoji, etiquette, champ, avatar, actions);
+    li.append(fondCocher, fondSupprimer, carte);
     li.donnees = d;
     li.enModification = false;
+    li.parts = { fondCocher, fondSupprimer, case_, emoji, etiquette, champ, avatar, qte, modifier, retirer };
 
-    case_.addEventListener("change", () => updateDoc(doc(refArticles, id), { fait: case_.checked }));
+    case_.addEventListener("change", () => cocher(id, case_.checked));
 
     qte.addEventListener("change", async () => {
       const n = Number(qte.value);
       pop(t("popQte", { nom: li.donnees.nom, qte: n }), "modif");
       annoncer(t("annonceQte", { nom: li.donnees.nom, qte: n }));
-      await updateDoc(doc(refArticles, id), { qte: n });
-      await noter("quantite", avecQte(li.donnees.nom, n));
+      await Promise.all([updateDoc(doc(refArticles, id), { qte: n }), noter("quantite", avecQte(li.donnees.nom, n))]);
     });
 
     // Modifier : 1er clic = ouvrir le champ, 2e clic (ou Entrée) = enregistrer, Échap = annuler
@@ -375,10 +476,11 @@ function ouvrirListe() {
       if (!nom || nom === ancien) return;
       li.donnees = { ...li.donnees, nom };
       majLigne(li);
+      ranger();   // le nouveau nom peut changer de rayon
+      retenir([nom]);
       pop(t("popModif", { nom }), "modif");
       annoncer(t("annonceModif", { ancien, nom }));
-      await updateDoc(doc(refArticles, id), { nom });
-      await noter("modification", nom, ancien);
+      await Promise.all([updateDoc(doc(refArticles, id), { nom }), noter("modification", nom, ancien)]);
     };
     modifier.addEventListener("click", () => (li.enModification ? enregistrer() : ouvrirModif()));
     champ.addEventListener("keydown", (e) => {
@@ -386,58 +488,112 @@ function ouvrirListe() {
       if (e.key === "Escape") fermerModif();
     });
 
-    retirer.addEventListener("click", async () => {
-      const nom = li.donnees.nom;
-      pop(t("popRetrait", { nom }), "retrait");
-      annoncer(t("annonceRetrait", { nom }));
-      await deleteDoc(doc(refArticles, id));
-      await noter("retrait", nom);
+    retirer.addEventListener("click", () => supprimer(id, li.donnees.nom));
+
+    // Glisser : à droite = cocher / décocher, à gauche = supprimer
+    activerGlisser(carte, {
+      droite: () => cocher(id, !li.donnees.fait),
+      gauche: () => supprimer(id, li.donnees.nom),
     });
+
     majLigne(li);
     return li;
   }
 
   function majLigne(li) {
     const d = li.donnees;
-    const [case_, etiquette, champ] = li.children;
-    const qte = li.querySelector("select.qte");
-    const [, modifier, retirer] = li.querySelector(".actions").children;
+    const p = li.parts;
     li.querySelector(".qte-texte").textContent = t("qteCourt");
-    case_.checked = !!d.fait;
-    etiquette.textContent = d.nom;
-    etiquette.hidden = li.enModification;
-    champ.hidden = !li.enModification;
-    champ.setAttribute("aria-label", t("nomArticle"));
-    qte.value = String(d.qte || 1);
-    qte.setAttribute("aria-label", t("quantiteDe", { nom: d.nom }));
-    modifier.textContent = li.enModification ? t("enregistrer") : t("modifier");
-    modifier.setAttribute("aria-label", li.enModification ? t("enregistrer") : t("modifierNom", { nom: d.nom }));
-    retirer.textContent = t("retirer");
-    retirer.setAttribute("aria-label", t("retirerNom", { nom: d.nom }));
+    p.case_.checked = !!d.fait;
+    p.emoji.textContent = classer(d.nom).emoji;
+    p.etiquette.textContent = d.nom;
+    p.etiquette.hidden = li.enModification;
+    p.champ.hidden = !li.enModification;
+    p.champ.setAttribute("aria-label", t("nomArticle"));
+    majAvatar(p.avatar, d.par);
+    p.qte.value = String(d.qte || 1);
+    p.qte.setAttribute("aria-label", t("quantiteDe", { nom: d.nom }));
+    p.modifier.textContent = li.enModification ? t("enregistrer") : t("modifier");
+    p.modifier.setAttribute("aria-label", li.enModification ? t("enregistrer") : t("modifierNom", { nom: d.nom }));
+    p.retirer.textContent = t("retirer");
+    p.retirer.setAttribute("aria-label", t("retirerNom", { nom: d.nom }));
+    p.fondCocher.textContent = d.fait ? t("glisserDecocher") : t("glisserCocher");
+    p.fondSupprimer.textContent = t("glisserSupprimer");
     li.classList.toggle("fait", !!d.fait);
   }
 
-  surChangementDeLangue(() => lignes.forEach((li) => majLigne(li)));
+  // ----- Rayons : on range chaque ligne dans le groupe de son rayon -----
+  // En mode magasin, les articles cochés partent dans un dernier groupe « Dans le panier ».
+  const groupes = new Map();   // code du rayon → { bloc, titre, liste }
+  function groupe(code) {
+    if (!groupes.has(code)) {
+      const bloc = element("section", "rayon");
+      bloc.dataset.rayon = code;
+      const titre = element("h3", "rayon-titre");
+      const liste = element("ul", "rayon-liste");
+      bloc.append(titre, liste);
+      groupes.set(code, { bloc, titre, liste });
+    }
+    return groupes.get(code);
+  }
+  // Place un élément à la bonne position, seulement s'il n'y est pas déjà
+  // (déplacer un élément lui ferait perdre le focus pendant qu'on l'utilise)
+  function placer(parent, el, position) {
+    if (parent.children[position] !== el) parent.insertBefore(el, parent.children[position] || null);
+  }
+  function ranger() {
+    const magasin = modeMagasinActif();
+    const parGroupe = new Map();
+    const triees = [...lignes.values()].sort((a, b) => (a.donnees.date || 0) - (b.donnees.date || 0));
+    for (const li of triees) {
+      const code = magasin && li.donnees.fait ? "panier" : classer(li.donnees.nom).rayon;
+      if (!parGroupe.has(code)) parGroupe.set(code, []);
+      parGroupe.get(code).push(li);
+    }
+    const ordre = [...RAYONS.map((r) => r.code), "panier"].filter((code) => parGroupe.has(code));
+    ordre.forEach((code, i) => {
+      const g = groupe(code);
+      const items = parGroupe.get(code);
+      const emoji = code === "panier" ? "✅" : emojiRayon(code);
+      g.titre.textContent = `${emoji} ${t("rayon_" + code)} (${items.length})`;
+      placer($("articles"), g.bloc, i);
+      items.forEach((li, j) => placer(g.liste, li, j));
+    });
+    for (const [code, g] of groupes) if (!parGroupe.has(code)) g.bloc.remove();
+    $("vide").hidden = lignes.size > 0;
+  }
+
+  surChangementDeLangue(() => { lignes.forEach((li) => majLigne(li)); ranger(); });
   onSnapshot(query(refArticles, orderBy("date")), (snap) => {
     snap.docChanges().forEach((ch) => {
       const id = ch.doc.id;
       if (ch.type === "removed") { lignes.get(id)?.remove(); lignes.delete(id); }
-      else if (ch.type === "added") {
-        const li = creerLigne(id, ch.doc.data());
-        lignes.set(id, li);
-        $("articles").insertBefore(li, $("articles").children[ch.newIndex] || null);
-      } else {   // modifié : on met à jour sur place
+      else if (ch.type === "added") { lignes.set(id, creerLigne(id, ch.doc.data())); }
+      else {   // modifié : on met à jour sur place
         const li = lignes.get(id);
         li.donnees = ch.doc.data();
         majLigne(li);
       }
     });
-    $("vide").hidden = lignes.size > 0;
+    retenir([...lignes.values()].map((li) => li.donnees.nom).reverse());   // pour les suggestions
+    ranger();
   });
+
+  // ----- Mode magasin -----
+  const afficherMagasin = (actif, ecranAllume) => {
+    $("magasin").textContent = actif ? t("magasinOff") : t("magasinOn");
+    $("magasin").setAttribute("aria-pressed", String(actif));
+    $("ecran-allume").hidden = !(actif && ecranAllume);
+    ranger();
+  };
+  $("magasin").addEventListener("click", () => changerModeMagasin(!modeMagasinActif(), afficherMagasin));
+  surChangementDeLangue(() => afficherMagasin(modeMagasinActif(), !$("ecran-allume").hidden));
+  changerModeMagasin(modeMagasinMemorise(), afficherMagasin);
 
   // Menu de quantité du formulaire d'ajout
   const qteAjout = menuQuantite("qte-ajout");
   $("qte-ajout-zone").append(qteAjout);
+  remplirSuggestions();
 
   $("form-ajout").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -447,10 +603,13 @@ function ouvrirListe() {
     $("nouvel-article").value = "";
     qteAjout.value = "1";
     $("nouvel-article").focus();
-    pop(t("popAjout", { nom: avecQte(nom, qte) }), "ajout");
+    retenir([nom]);
+    pop(t("popAjout", { nom: `${classer(nom).emoji} ${avecQte(nom, qte)}` }), "ajout");
     annoncer(t("annonceAjout", { nom: avecQte(nom, qte) }));
-    await addDoc(refArticles, { nom, qte, fait: false, par: prenom, date: Date.now() });
-    await noter("ajout", avecQte(nom, qte));
+    await Promise.all([
+      addDoc(refArticles, { nom, qte, fait: false, par: prenom, date: Date.now() }),
+      noter("ajout", avecQte(nom, qte)),
+    ]);
   });
 
   // Activité (30 dernières lignes)
@@ -459,7 +618,7 @@ function ouvrirListe() {
     $("journal").replaceChildren(...entrees.map(({ action, nom, ancien, par, texte, date }) => {
       const li = document.createElement("li");
       const heure = new Date(date).toLocaleString(langue, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
-      li.textContent = `${heure} · ${action ? t("j_" + action, { par, nom, ancien }) : texte}`;
+      li.append(creerAvatar(par || ""), ` ${heure} · ${action ? t("j_" + action, { par, nom, ancien }) : texte}`);
       return li;
     }));
   }

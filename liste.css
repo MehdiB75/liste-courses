@@ -157,27 +157,78 @@ select { cursor: pointer; }
   .ajout input[type="text"] { grid-column: 1 / -1; }
 }
 
-/* ---------- Articles : cartes colorées ---------- */
-.articles { display: grid; gap: 0.6rem; }
-.articles li {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; padding: 0.6rem 0.9rem;
-  background: var(--carte); border-radius: 1.1rem; border-left: 0.45rem solid var(--rose);
-  box-shadow: 0 4px 14px var(--ombre); animation: arrivee 0.35s ease-out;
+/* ---------- Articles : rangés par rayon, en cartes colorées ---------- */
+.articles { display: grid; gap: 1rem; }
+.rayon { display: grid; gap: 0.5rem; }
+.rayon-titre { font: 600 1.1rem var(--titres); color: var(--doux); }
+.rayon-liste { display: grid; gap: 0.6rem; }
+.rayon[data-rayon="panier"] .rayon-titre { color: var(--menthe); }
+.aide-glisser { font-size: 0.9rem; }
+
+/* Une ligne = deux fonds colorés (visibles en glissant) + la carte par-dessus */
+.ligne { position: relative; border-radius: 1.1rem; animation: arrivee 0.35s ease-out; }
+.fond {
+  position: absolute; inset: 0; display: none; align-items: center; padding: 0 1.2rem;
+  font: 700 1.1rem var(--titres); color: #fff; border-radius: 1.1rem;
 }
-.articles li:nth-child(4n+2) { border-left-color: var(--violet); }
-.articles li:nth-child(4n+3) { border-left-color: var(--menthe); }
-.articles li:nth-child(4n+4) { border-left-color: var(--ciel); }
-.articles input[type="checkbox"] { width: 1.9rem; height: 1.9rem; accent-color: var(--menthe); cursor: pointer; }
-.articles label { padding: 0.5rem 0; overflow-wrap: anywhere; font-weight: 600; }
-.articles .fait { background: var(--carte-faite); }
-.articles .fait label { text-decoration: line-through; color: var(--doux); font-weight: 400; }
-.articles .nom, .articles .champ-nom { flex: 1 1 8rem; }
-.articles .champ-nom[hidden], .articles .nom[hidden] { display: none; }
-.articles .champ-nom { min-height: 2.75rem; }
+.fond-droite { background: var(--menthe); color: #08281d; justify-content: flex-start; }
+.fond-gauche { background: var(--alerte); justify-content: flex-end; }
+.ligne.glisse[data-sens="droite"] .fond-droite,
+.ligne.glisse[data-sens="gauche"] .fond-gauche { display: flex; }
+.ligne.pret .fond { font-size: 1.3rem; }
+
+.carte {
+  position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.6rem; padding: 0.6rem 0.9rem;
+  background: var(--carte); border-radius: 1.1rem; border-left: 0.45rem solid var(--rose);
+  box-shadow: 0 4px 14px var(--ombre);
+  touch-action: pan-y;          /* le navigateur garde le défilement vertical, on gère l'horizontal */
+  transition: transform 0.2s ease-out;
+  user-select: none; -webkit-user-select: none;
+}
+.ligne.glisse .carte { transition: none; }
+.rayon-liste .ligne:nth-child(4n+2) .carte { border-left-color: var(--violet); }
+.rayon-liste .ligne:nth-child(4n+3) .carte { border-left-color: var(--menthe); }
+.rayon-liste .ligne:nth-child(4n+4) .carte { border-left-color: var(--ciel); }
+.carte input[type="checkbox"] { width: 1.9rem; height: 1.9rem; accent-color: var(--menthe); cursor: pointer; flex: none; }
+.carte .emoji { font-size: 1.5rem; line-height: 1; flex: none; }
+.carte .nom { padding: 0.5rem 0; overflow-wrap: anywhere; font-weight: 600; flex: 1 1 6rem; cursor: pointer; }
+.carte .champ-nom { flex: 1 1 8rem; min-height: 2.75rem; user-select: text; }
+.carte .champ-nom[hidden], .carte .nom[hidden] { display: none; }
+.ligne.fait .carte { background: var(--carte-faite); }
+.ligne.fait .nom { text-decoration: line-through; color: var(--doux); font-weight: 400; }
+.ligne.fait .emoji { opacity: 0.5; }
 .actions { display: flex; gap: 0.5rem; margin-left: auto; }
 .qte-zone { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.95rem; font-weight: 700; color: var(--violet); }
 select.qte { width: auto; min-width: 4.2rem; min-height: 2.75rem; padding: 0.3rem 0.5rem; font-weight: 700; color: var(--violet); border-color: var(--violet); border-radius: 999px; background: var(--champ); }
 .ajout select.qte { min-height: 3rem; }
+
+/* ---------- Avatars ---------- */
+.avatar {
+  display: inline-grid; place-items: center; flex: none; width: 1.9rem; height: 1.9rem;
+  font: 700 0.95rem var(--titres); color: #fff; border-radius: 50%; border: 2px solid var(--carte);
+}
+.avatar[hidden] { display: none; }
+.qui { display: flex; align-items: center; gap: 0.3rem; }
+@media (max-width: 30rem) { .qui { display: flex; } .qui-texte { display: none; } }   /* sur téléphone : seulement l'avatar */
+.qui .avatar { border-color: #fff; }
+.journal .avatar { width: 1.5rem; height: 1.5rem; font-size: 0.75rem; vertical-align: middle; }
+
+/* ---------- Hors ligne ---------- */
+.hors-ligne { padding: 0.7rem 1rem; font-weight: 700; color: #3d2a00; background: var(--jaune); border-radius: 1rem; }
+.hors-ligne[hidden] { display: none; }
+
+/* ---------- Mode magasin : gros caractères, l'essentiel seulement ---------- */
+.magasin-zone { display: grid; gap: 0.3rem; }
+body.magasin { font-size: 1.35rem; }
+body.magasin .mes-listes, body.magasin #titre-label, body.magasin .hors-magasin, body.magasin .aide-glisser,
+body.magasin .modifier, body.magasin .retirer, body.magasin .qte-zone .qte-texte { display: none; }
+body.magasin .titre { font-size: 1.9rem; text-align: center; border-color: transparent; background: transparent; }
+body.magasin .carte { padding: 0.9rem 1rem; }
+body.magasin .carte input[type="checkbox"] { width: 2.6rem; height: 2.6rem; }
+body.magasin .carte .emoji { font-size: 2.1rem; }
+body.magasin .carte .nom { font-size: 1.5rem; }
+body.magasin .rayon-titre { font-size: 1.4rem; }
+body.magasin #magasin { background: var(--violet); color: #fff; box-shadow: 0 4px 0 color-mix(in srgb, var(--violet) 60%, #000); }
 
 /* ---------- Activité ---------- */
 .journal { display: grid; gap: 0.35rem; font-size: 1rem; color: var(--doux); }

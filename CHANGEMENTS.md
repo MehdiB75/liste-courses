@@ -1,3 +1,18 @@
+# Version 7 : rayons, emojis, suggestions, glisser, mode magasin, avatars, hors ligne
+
+## Nouveaux fichiers
+- `catalogue.js` : les rayons dans l'ordre du magasin, et environ 90 produits reconnus en 4 langues (emoji + rayon).
+- `glisser.js` : glisser une carte à droite (cocher) ou à gauche (supprimer).
+- `magasin.js` : mode magasin et écran toujours allumé.
+- `sw.js` : le « service worker » qui garde une copie de l'appli pour l'ouvrir sans réseau.
+
+## À savoir pour la mise en ligne
+- Envoie **tous** les fichiers à la racine du dépôt, y compris les 4 nouveaux. Garde ton `firebase-config.js`.
+- Rien à changer dans Firebase : mêmes règles, mêmes champs.
+- L'explication détaillée de chaque fonction est dans le document « Comment j'ai fait la v7 ».
+
+---
+
 # Version 6 : quantité jusqu'à 100 et pop-ups partout
 
 ## Ce qui change pour l'utilisateur

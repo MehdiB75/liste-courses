@@ -11,12 +11,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700&display=swap">
-  <link rel="stylesheet" href="liste.css?v=6">
+  <link rel="stylesheet" href="liste.css?v=7">
   <script>
     // Applique le thème mémorisé tout de suite, pour éviter un flash de couleurs au chargement
     try { document.documentElement.dataset.theme = localStorage.getItem("theme") || "fun"; } catch (e) {}
   </script>
-  <script type="module" src="liste.js?v=6"></script>
+  <script type="module" src="liste.js?v=7"></script>
 </head>
 <body>
   <a class="skip" href="#contenu" data-t="evitement">Aller au contenu</a>
@@ -32,6 +32,7 @@
 
   <main id="contenu">
     <p id="erreur" class="erreur" role="alert" hidden></p>
+    <p id="hors-ligne" class="hors-ligne" role="status" data-t="horsLigne" hidden>📡 Hors ligne : tes changements seront envoyés dès le retour du réseau.</p>
     <section id="config" hidden>
       <h1 data-t="configTitre">Configuration à terminer</h1>
       <p data-t-html="configTexte">Ouvrez le fichier <code>firebase-config.js</code> et collez-y les informations de votre projet Firebase.</p>
@@ -73,10 +74,15 @@
 
       <label id="titre-label" for="titre" class="petit" data-t="titreLabel">Titre de la liste (modifiable)</label>
       <input id="titre" class="titre" type="text" maxlength="60">
+      <div class="magasin-zone">
+        <button type="button" id="magasin" class="btn secondaire" aria-pressed="false">🛒 Mode magasin</button>
+        <p id="ecran-allume" class="petit" data-t="ecranAllume" hidden>💡 Écran toujours allumé</p>
+      </div>
 
       <form id="form-ajout" class="ajout">
         <label for="nouvel-article" class="sr-only" data-t="nouvelArticle">Nouvel article</label>
-        <input id="nouvel-article" type="text" maxlength="80" placeholder="Ajouter un article" data-t-placeholder="ajouterArticle" autocomplete="off" required>
+        <input id="nouvel-article" type="text" maxlength="80" placeholder="Ajouter un article" data-t-placeholder="ajouterArticle" autocomplete="off" list="suggestions" required>
+        <datalist id="suggestions"></datalist>
         <label id="qte-ajout-zone" class="qte-zone">
           <span class="qte-texte" data-t="qteCourt">Qté</span>
         </label>
@@ -85,7 +91,10 @@
 
       <h2 data-t="articles">Articles</h2>
       <p id="vide" class="doux" data-t="vide">Aucun article pour l’instant.</p>
-      <ul id="articles" class="articles"></ul>
+      <p class="petit aide-glisser" data-t="glisserAide">Astuce : glisse un article vers la droite pour le cocher, vers la gauche pour le supprimer.</p>
+      <div id="articles" class="articles"></div>
+
+      <div class="hors-magasin">
 
       <h2 data-t="activite">Activité</h2>
       <ul id="journal" class="journal"></ul>
@@ -106,6 +115,7 @@
         <button type="button" id="oublier" class="retirer" data-t="oublier">Retirer cette liste de mes listes</button>
         <p class="petit" data-t="oublierAide">La liste n’est pas supprimée : elle reste accessible aux autres personnes et avec son lien.</p>
       </div>
+      </div><!-- fin .hors-magasin -->
     </section>
   </main>
 
