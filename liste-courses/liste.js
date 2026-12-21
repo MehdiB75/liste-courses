@@ -1,8 +1,8 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getFirestore, doc, collection, setDoc, updateDoc, addDoc, deleteDoc, onSnapshot, query, orderBy, limit }
   from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { firebaseConfig } from "./firebase-config.js";
-import { LANGUES, langue, changerLangue, t, appliquerTextes } from "./langues.js";
+import { firebaseConfig } from "./firebase-config.js?v=4";
+import { LANGUES, langue, changerLangue, t, appliquerTextes } from "./langues.js?v=4";
 
 const $ = (id) => document.getElementById(id);
 const SECTIONS = ["config", "accueil", "prenom-zone", "liste"];
@@ -190,8 +190,8 @@ function ouvrirListe() {
   const refJournal = collection(refListe, "journal");
   // Le journal garde l'action et le nom : chacun le lit ensuite dans sa propre langue.
   // « texte » est gardé pour les anciennes versions de l'appli.
-  const noter = (action, nom) =>
-    addDoc(refJournal, { action, nom, texte: t("j_" + action, { par: prenom, nom }), par: prenom, date: Date.now() });
+  const noter = (action, nom, ancien = "") =>
+    addDoc(refJournal, { action, nom, ancien, texte: t("j_" + action, { par: prenom, nom, ancien }), par: prenom, date: Date.now() });
 
   // Titre
   onSnapshot(refListe, (snap) => {
@@ -217,7 +217,38 @@ function ouvrirListe() {
   $("titre").addEventListener("keydown", (e) => { if (e.key === "Enter") $("titre").blur(); });
 
   // Articles
+  // Chaque ligne : case à cocher, nom, quantité (1 à 9), Modifier, Retirer.
+  // En mode « modification », le nom devient un champ texte.
   const lignes = new Map();
+  const avecQte = (nom, qte) => (qte > 1 ? `${nom} ×${qte}` : nom);
+
+  const QTE_MAX = 10;   // quantité maximale proposée dans les menus
+
+  // Menu de quantité précédé d'un petit libellé visible « Qté »
+  function zoneQuantite(menu) {
+    const zone = document.createElement("label");
+    zone.className = "qte-zone";
+    const texte = document.createElement("span");
+    texte.className = "qte-texte";
+    texte.dataset.t = "qteCourt";
+    texte.textContent = t("qteCourt");
+    zone.append(texte, menu);
+    return zone;
+  }
+
+  function menuQuantite(id) {
+    const menu = document.createElement("select");
+    menu.id = id;
+    menu.className = "qte";
+    for (let n = 1; n <= QTE_MAX; n++) {
+      const option = document.createElement("option");
+      option.value = String(n);
+      option.textContent = String(n);
+      menu.append(option);
+    }
+    return menu;
+  }
+
   function creerLigne(id, d) {
     const li = document.createElement("li");
     const case_ = document.createElement("input");
@@ -225,31 +256,92 @@ function ouvrirListe() {
     case_.id = "a-" + id;
     const etiquette = document.createElement("label");
     etiquette.htmlFor = case_.id;
+    etiquette.className = "nom";
+    const champ = document.createElement("input");   // champ de modification, caché au départ
+    champ.type = "text";
+    champ.maxLength = 80;
+    champ.className = "champ-nom";
+    champ.hidden = true;
+    const qte = menuQuantite("q-" + id);
+    const modifier = document.createElement("button");
+    modifier.type = "button";
+    modifier.className = "modifier";
     const retirer = document.createElement("button");
     retirer.type = "button";
     retirer.className = "retirer";
-    retirer.textContent = t("retirer");
-    li.append(case_, etiquette, retirer);
+    const actions = document.createElement("div");
+    actions.className = "actions";
+    actions.append(zoneQuantite(qte), modifier, retirer);
+    li.append(case_, etiquette, champ, actions);
+    li.donnees = d;
+    li.enModification = false;
 
     case_.addEventListener("change", () => updateDoc(doc(refArticles, id), { fait: case_.checked }));
+
+    qte.addEventListener("change", async () => {
+      const n = Number(qte.value);
+      await updateDoc(doc(refArticles, id), { qte: n });
+      await noter("quantite", avecQte(li.donnees.nom, n));
+      annoncer(t("annonceQte", { nom: li.donnees.nom, qte: n }));
+    });
+
+    // Modifier : 1er clic = ouvrir le champ, 2e clic (ou Entrée) = enregistrer, Échap = annuler
+    const ouvrirModif = () => {
+      li.enModification = true;
+      champ.value = li.donnees.nom;
+      majLigne(li);
+      champ.focus();
+      champ.select();
+    };
+    const fermerModif = () => { li.enModification = false; majLigne(li); modifier.focus(); };
+    const enregistrer = async () => {
+      const ancien = li.donnees.nom;
+      const nom = champ.value.trim();
+      fermerModif();
+      if (!nom || nom === ancien) return;
+      li.donnees = { ...li.donnees, nom };
+      majLigne(li);
+      await updateDoc(doc(refArticles, id), { nom });
+      await noter("modification", nom, ancien);
+      annoncer(t("annonceModif", { ancien, nom }));
+    };
+    modifier.addEventListener("click", () => (li.enModification ? enregistrer() : ouvrirModif()));
+    champ.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); enregistrer(); }
+      if (e.key === "Escape") fermerModif();
+    });
+
     retirer.addEventListener("click", async () => {
-      const nom = etiquette.textContent;
+      const nom = li.donnees.nom;
       await deleteDoc(doc(refArticles, id));
       await noter("retrait", nom);
       annoncer(t("annonceRetrait", { nom }));
     });
-    majLigne(li, d);
+    majLigne(li);
     return li;
   }
-  function majLigne(li, d) {
-    li.querySelector("input").checked = !!d.fait;
-    li.querySelector("label").textContent = d.nom;
-    li.querySelector("button").textContent = t("retirer");
-    li.querySelector("button").setAttribute("aria-label", t("retirerNom", { nom: d.nom }));
+
+  function majLigne(li) {
+    const d = li.donnees;
+    const [case_, etiquette, champ] = li.children;
+    const qte = li.querySelector("select.qte");
+    const [, modifier, retirer] = li.querySelector(".actions").children;
+    li.querySelector(".qte-texte").textContent = t("qteCourt");
+    case_.checked = !!d.fait;
+    etiquette.textContent = d.nom;
+    etiquette.hidden = li.enModification;
+    champ.hidden = !li.enModification;
+    champ.setAttribute("aria-label", t("nomArticle"));
+    qte.value = String(d.qte || 1);
+    qte.setAttribute("aria-label", t("quantiteDe", { nom: d.nom }));
+    modifier.textContent = li.enModification ? t("enregistrer") : t("modifier");
+    modifier.setAttribute("aria-label", li.enModification ? t("enregistrer") : t("modifierNom", { nom: d.nom }));
+    retirer.textContent = t("retirer");
+    retirer.setAttribute("aria-label", t("retirerNom", { nom: d.nom }));
     li.classList.toggle("fait", !!d.fait);
   }
-  surChangementDeLangue(() => lignes.forEach((li) => majLigne(li, {
-    nom: li.querySelector("label").textContent, fait: li.querySelector("input").checked })));
+
+  surChangementDeLangue(() => lignes.forEach((li) => majLigne(li)));
   onSnapshot(query(refArticles, orderBy("date")), (snap) => {
     snap.docChanges().forEach((ch) => {
       const id = ch.doc.id;
@@ -258,29 +350,39 @@ function ouvrirListe() {
         const li = creerLigne(id, ch.doc.data());
         lignes.set(id, li);
         $("articles").insertBefore(li, $("articles").children[ch.newIndex] || null);
-      } else { majLigne(lignes.get(id), ch.doc.data()); }   // modifié : on met à jour sur place
+      } else {   // modifié : on met à jour sur place
+        const li = lignes.get(id);
+        li.donnees = ch.doc.data();
+        majLigne(li);
+      }
     });
     $("vide").hidden = lignes.size > 0;
   });
+
+  // Menu de quantité du formulaire d'ajout
+  const qteAjout = menuQuantite("qte-ajout");
+  $("qte-ajout-zone").append(qteAjout);
 
   $("form-ajout").addEventListener("submit", async (e) => {
     e.preventDefault();
     const nom = $("nouvel-article").value.trim();
     if (!nom) return;
+    const qte = Number(qteAjout.value);
     $("nouvel-article").value = "";
+    qteAjout.value = "1";
     $("nouvel-article").focus();
-    await addDoc(refArticles, { nom, fait: false, par: prenom, date: Date.now() });
-    await noter("ajout", nom);
-    annoncer(t("annonceAjout", { nom }));
+    await addDoc(refArticles, { nom, qte, fait: false, par: prenom, date: Date.now() });
+    await noter("ajout", avecQte(nom, qte));
+    annoncer(t("annonceAjout", { nom: avecQte(nom, qte) }));
   });
 
   // Activité (30 dernières lignes)
   let entrees = [];
   function afficherJournal() {
-    $("journal").replaceChildren(...entrees.map(({ action, nom, par, texte, date }) => {
+    $("journal").replaceChildren(...entrees.map(({ action, nom, ancien, par, texte, date }) => {
       const li = document.createElement("li");
       const heure = new Date(date).toLocaleString(langue, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
-      li.textContent = `${heure} · ${action ? t("j_" + action, { par, nom }) : texte}`;
+      li.textContent = `${heure} · ${action ? t("j_" + action, { par, nom, ancien }) : texte}`;
       return li;
     }));
   }

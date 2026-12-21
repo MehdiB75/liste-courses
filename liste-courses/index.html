@@ -8,8 +8,8 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="liste.css">
-  <script type="module" src="liste.js"></script>
+  <link rel="stylesheet" href="liste.css?v=4">
+  <script type="module" src="liste.js?v=4"></script>
 </head>
 <body>
   <a class="skip" href="#contenu" data-t="evitement">Aller au contenu</a>
@@ -69,6 +69,9 @@
       <form id="form-ajout" class="ajout">
         <label for="nouvel-article" class="sr-only" data-t="nouvelArticle">Nouvel article</label>
         <input id="nouvel-article" type="text" maxlength="80" placeholder="Ajouter un article" data-t-placeholder="ajouterArticle" autocomplete="off" required>
+        <label id="qte-ajout-zone" class="qte-zone">
+          <span class="qte-texte" data-t="qteCourt">Qté</span>
+        </label>
         <button type="submit" class="btn" data-t="ajouter">Ajouter</button>
       </form>
 
