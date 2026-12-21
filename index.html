@@ -11,12 +11,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700&display=swap">
-  <link rel="stylesheet" href="liste.css?v=8">
+  <link rel="stylesheet" href="liste.css?v=10">
   <script>
     // Applique le thème mémorisé tout de suite, pour éviter un flash de couleurs au chargement
     try { document.documentElement.dataset.theme = localStorage.getItem("theme") || "fun"; } catch (e) {}
   </script>
-  <script type="module" src="liste.js?v=8"></script>
+  <script type="module" src="liste.js?v=10"></script>
 </head>
 <body>
   <a class="skip" href="#contenu" data-t="evitement">Aller au contenu</a>
@@ -92,17 +92,55 @@
         <button type="submit" class="btn" data-t="ajouter">Ajouter</button>
       </form>
 
-      <h2 data-t="articles">Articles</h2>
+      <details id="d-recette" class="depliable recette-zone">
+        <summary><h2 data-t="recetteTitre">🍳 Une recette ?</h2></summary>
+        <p class="petit" data-t="recetteAide">Tape un plat : l’assistant te donne la recette et prépare la liste de courses.</p>
+        <form id="form-recette" class="form-recette">
+          <label for="recette-plat" class="sr-only" data-t="recettePlat">Plat</label>
+          <input id="recette-plat" type="text" maxlength="120" placeholder="ex. gratin dauphinois" data-t-placeholder="recettePlaceholder" autocomplete="off" required>
+          <label class="qte-zone" for="recette-personnes"><span data-t="recettePersonnes">Personnes</span>
+            <select id="recette-personnes" class="qte"></select>
+          </label>
+          <button type="submit" id="recette-voir" class="btn" data-t="recetteVoir">Voir la recette</button>
+        </form>
+        <p id="recette-message" class="recette-message" role="status" hidden></p>
+        <article id="fiche" class="fiche" hidden aria-labelledby="fiche-titre">
+          <h3 id="fiche-titre" tabindex="-1"></h3>
+          <p id="fiche-infos" class="doux"></p>
+          <h4 data-t="recetteIngredients">Ingrédients</h4>
+          <ul id="fiche-ingredients" class="fiche-ingredients"></ul>
+          <details class="fiche-etapes-bloc">
+            <summary data-t="recetteEtapes">Étapes</summary>
+            <ol id="fiche-etapes"></ol>
+          </details>
+          <p class="petit" data-t="recetteIA">Recette proposée par une IA : vérifie les quantités.</p>
+          <div class="fiche-actions">
+            <button type="button" id="recette-nouvelle-liste" class="btn" data-t="recetteNouvelleListe">🛒 Nouvelle liste avec ces ingrédients</button>
+            <button type="button" id="recette-ajouter-ici" class="btn secondaire" data-t="recetteAjouterIci">➕ Ajouter à cette liste</button>
+          </div>
+        </article>
+      </details>
+
+      <div class="articles-entete">
+        <h2 data-t="articles">Articles</h2>
+        <div class="replier-tout">
+          <button type="button" id="tout-replier" class="petit-btn" data-t="toutReplier">▸ Tout replier</button>
+          <button type="button" id="tout-deplier" class="petit-btn" data-t="toutDeplier">▾ Tout déplier</button>
+        </div>
+      </div>
       <p id="vide" class="doux" data-t="vide">Aucun article pour l’instant.</p>
       <p class="petit aide-glisser" data-t="glisserAide">Astuce : glisse un article vers la droite pour le cocher, vers la gauche pour le supprimer.</p>
       <div id="articles" class="articles"></div>
 
       <div class="hors-magasin">
 
-      <h2 data-t="activite">Activité</h2>
-      <ul id="journal" class="journal"></ul>
+      <details id="d-activite" class="depliable">
+        <summary><h2 data-t="activite">Activité</h2></summary>
+        <ul id="journal" class="journal"></ul>
+      </details>
 
-      <h2 data-t="partager">Partager</h2>
+      <details id="d-partager" class="depliable">
+      <summary><h2 data-t="partager">Partager</h2></summary>
       <div class="bloc">
         <p class="petit" data-t="partagerAide">Envoie la liste à ta famille ou tes amis :</p>
         <div class="partage">
@@ -118,6 +156,7 @@
         <button type="button" id="oublier" class="retirer" data-t="oublier">Retirer cette liste de mes listes</button>
         <p class="petit" data-t="oublierAide">La liste n’est pas supprimée : elle reste accessible aux autres personnes et avec son lien.</p>
       </div>
+      </details>
       </div><!-- fin .hors-magasin -->
     </section>
   </main>

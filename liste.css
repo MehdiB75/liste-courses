@@ -160,7 +160,38 @@ select { cursor: pointer; }
 /* ---------- Articles : rangés par rayon, en cartes colorées ---------- */
 .articles { display: grid; gap: 1rem; }
 .rayon { display: grid; gap: 0.5rem; }
-.rayon-titre { font: 600 1.1rem var(--titres); color: var(--doux); }
+.rayon-titre { margin: 0; font: 600 1.1rem var(--titres); color: var(--doux); }
+/* Titre de rayon cliquable avec sa flèche */
+.rayon-bouton {
+  display: flex; align-items: center; gap: 0.5rem; width: 100%; min-height: 2.75rem; padding: 0.3rem 0.2rem;
+  font: inherit; color: inherit; text-align: left; background: none; border: 0; border-radius: 0.6rem; cursor: pointer;
+}
+.rayon-bouton:hover { background: color-mix(in srgb, var(--violet) 8%, transparent); }
+.fleche {
+  display: inline-grid; place-items: center; width: 1.8rem; height: 1.8rem; flex: none;
+  font-size: 1rem; color: var(--violet); background: var(--carte); border-radius: 50%;
+  box-shadow: 0 2px 6px var(--ombre); transition: transform 0.2s;
+}
+.rayon.replie .fleche { transform: rotate(-90deg); }
+.rayon-liste[hidden] { display: none; }
+.articles-entete { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.5rem; }
+.replier-tout { display: flex; gap: 0.4rem; }
+.petit-btn {
+  min-height: 2.5rem; padding: 0.3rem 0.8rem; font: 600 0.95rem var(--titres); color: var(--violet);
+  background: var(--carte); border: 2px solid var(--bord-champ); border-radius: 999px; cursor: pointer;
+}
+.petit-btn:hover { border-color: var(--violet); }
+/* Activité et Partager : <details> repliables */
+.depliable { margin-top: 1rem; }
+.depliable summary { display: flex; align-items: center; justify-content: space-between; list-style: none; cursor: pointer; border-radius: 0.6rem; }
+.depliable summary::-webkit-details-marker { display: none; }
+.depliable summary::after {
+  content: "▾"; display: inline-grid; place-items: center; width: 1.8rem; height: 1.8rem; color: var(--violet);
+  background: var(--carte); border-radius: 50%; box-shadow: 0 2px 6px var(--ombre); transform: rotate(-90deg); transition: transform 0.2s;
+}
+.depliable[open] summary::after { transform: none; }
+.depliable summary h2 { margin-top: 0; }
+.depliable > :not(summary) { margin-top: 0.6rem; }
 .rayon-liste { display: grid; gap: 0.6rem; }
 .rayon[data-rayon="panier"] .rayon-titre { color: var(--menthe); }
 .aide-glisser { font-size: 0.9rem; }
@@ -237,6 +268,7 @@ body.magasin .carte input[type="checkbox"] { width: 2.6rem; height: 2.6rem; }
 body.magasin .carte .emoji { font-size: 2.1rem; }
 body.magasin .carte .nom { font-size: 1.5rem; }
 body.magasin .rayon-titre { font-size: 1.4rem; }
+body.magasin .replier-tout .petit-btn { font-size: 1.05rem; }
 body.magasin #magasin { background: var(--violet); color: #fff; box-shadow: 0 4px 0 color-mix(in srgb, var(--violet) 60%, #000); }
 
 /* ---------- Activité ---------- */
@@ -345,3 +377,22 @@ body.magasin #magasin { background: var(--violet); color: #fff; box-shadow: 0 4p
   *, .pop-anim .pop-rond, .pop-anim .pop-texte { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
   .pop-anim { animation: pop-sortie 1.6s steps(1, end) forwards !important; }
 }
+
+/* ---------- Assistant recettes ---------- */
+.recette-zone { padding: 0.8rem 1rem; background: var(--carte); border-radius: 1.2rem; box-shadow: 0 4px 14px var(--ombre); }
+.recette-zone summary h2::after { display: none; }   /* pas de soulignement coloré dans ce bloc */
+.form-recette { display: grid; grid-template-columns: auto 1fr; gap: 0.5rem; align-items: center; }
+.form-recette input[type="text"] { grid-column: 1 / -1; }
+.form-recette .btn:disabled { opacity: 0.7; cursor: progress; }
+.recette-message { padding: 0.6rem 0.9rem; font-weight: 600; background: var(--champ); border-left: 0.35rem solid var(--jaune); border-radius: 0.6rem; }
+.recette-message[hidden], .fiche[hidden] { display: none; }
+.fiche { display: grid; gap: 0.5rem; padding-top: 0.5rem; border-top: 2px dotted var(--ligne); }
+.fiche h3 { margin: 0; font: 700 1.4rem var(--titres); color: var(--rose-fonce); }
+.fiche h4 { margin: 0.3rem 0 0; font: 600 1.05rem var(--titres); color: var(--violet); }
+.fiche-ingredients { display: grid; gap: 0.3rem; }
+.fiche-ingredients li { display: flex; align-items: flex-start; gap: 0.6rem; }
+.fiche-ingredients input { width: 1.5rem; height: 1.5rem; flex: none; margin-top: 0.2rem; accent-color: var(--menthe); }
+.fiche-etapes-bloc summary { font: 600 1.05rem var(--titres); color: var(--violet); cursor: pointer; }
+.fiche-etapes-bloc ol { margin: 0.4rem 0 0; padding-left: 1.4rem; display: grid; gap: 0.3rem; }
+.fiche-actions { display: grid; gap: 0.5rem; }
+body.magasin .recette-zone { display: none; }

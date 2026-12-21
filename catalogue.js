@@ -90,7 +90,7 @@ const PRODUITS = [
   ["🍝", "epicerie", "pates, pasta, spaghetti, macaroni, penne, fusilli, nouilles, noodles, fideos"],
   ["🍚", "epicerie", "riz, rice, arroz, arros, semoule, couscous, quinoa"],
   ["🫒", "epicerie", "huile, oil, aceite, oli, olive, oliva"],
-  ["🧂", "epicerie", "sel, salt, sal, poivre, pepper, pimienta, pebre, epice, spice, especia, especie"],
+  ["🧂", "epicerie", "sel, salt, sal, poivre, pepper, pimienta, pebre, epice, spice, especia, especie, muscade, noix de muscade, nutmeg, nuez moscada, nou moscada, cannelle, cinnamon, canela"],
   ["🥣", "epicerie", "cereale, cereal, cereals, muesli, flocons d avoine, oats, avena, civada"],
   ["🌾", "epicerie", "farine, flour, harina, farina, levure, yeast, levadura, llevat"],
   ["🫘", "epicerie", "lentille, lentil, lenteja, llentia, haricot, bean, judia, mongeta, pois chiche, chickpea, garbanzo, cigro"],
@@ -145,7 +145,9 @@ function plurielCatalan(cle) {
 function preparer(liste, prioritaire) {
   return liste.flatMap(([emoji, rayon, mots]) => mots.split(",").map((mot) => {
     const cle = normaliser(mot);
-    const formes = [cle, plurielCatalan(cle)].filter(Boolean).join("|");
+    // Plusieurs mots (« pomme de terre ») : chaque mot peut être au pluriel (« pommes de terre »)
+    const avecPluriels = cle.split(" ").map((mot) => mot + "(?:s|es|x)?").join(" ");
+    const formes = [avecPluriels, plurielCatalan(cle)].filter(Boolean).join("|");
     return { emoji, rayon, prioritaire, taille: cle.length, regex: new RegExp(`(^| )(${formes})(s|es|x)?( |$)`) };
   }));
 }

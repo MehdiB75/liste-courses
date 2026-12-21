@@ -1,3 +1,40 @@
+# Version 10 : assistant recettes (IA Claude)
+
+## Ce qui change pour l'utilisateur
+- Un bloc **🍳 Une recette ?** : tu tapes « gratin dauphinois », tu choisis le nombre de personnes,
+  et l'assistant affiche une fiche : ingrédients avec quantités, temps, étapes.
+- Les ingrédients sont cochés, sauf ceux qu'on a sûrement au placard (sel, poivre…). Tu peux décocher ce que tu as déjà.
+- **🛒 Nouvelle liste avec ces ingrédients** crée une liste qui porte le nom de la recette, déjà rangée par rayons, et l'ouvre.
+- **➕ Ajouter à cette liste** ajoute les ingrédients à la liste ouverte.
+- Marche dans les 4 langues : la recette arrive dans la langue de l'appli.
+
+## Comment c'est fait
+- `api/recette.php` : un petit serveur PHP qui garde la clé API secrète, vérifie qui l'appelle (CORS),
+  limite le nombre de demandes, et demande à Claude une fiche au **format JSON imposé** (structured outputs) :
+  l'IA ne peut pas répondre autre chose que `titre`, `ingredients`, `etapes`…
+- `recette.js` : envoie la demande au serveur avec `fetch`, affiche la fiche, et rend les ingrédients cochés.
+- `liste.js` : crée la nouvelle liste dans Firestore (titre + un article par ingrédient, avec la quantité en précision).
+- `ia-config.js` : l'adresse du serveur. Vide = assistant pas encore branché.
+- Installation pas à pas : **`api/LISEZMOI.md`**.
+- Fichiers chargés avec `?v=10`.
+
+---
+
+# Version 9 : replier et déplier
+
+## Ce qui change pour l'utilisateur
+- Chaque rayon a une **petite flèche** : un appui sur le titre masque ou affiche ses articles. Le nombre d'articles reste visible : « 🧀 Crèmerie et frais (2) ».
+- Deux boutons à côté de « Articles » : **Tout replier** et **Tout déplier**.
+- **Activité** et **Partager** sont aussi repliables, et fermés au départ, pour que la liste soit plus courte.
+- L'appli se souvient de ce qui est replié ou ouvert sur chaque téléphone.
+
+## Comment c'est fait
+- Rayons : le titre du rayon est un `<button>` avec `aria-expanded` (pour les lecteurs d'écran). Un clic ajoute ou enlève le code du rayon dans un ensemble (`Set`) enregistré dans le `localStorage` (clé `replies`), puis `appliquerRepli()` cache la liste avec `hidden`. La flèche tourne en CSS (`.rayon.replie .fleche { transform: rotate(-90deg) }`).
+- Activité et Partager : la balise HTML `<details>` + `<summary>`, qui sait déjà se replier toute seule, sans JavaScript. Le JavaScript sert seulement à mémoriser si elle est ouverte (événement `toggle`).
+- Fichiers chargés avec `?v=9` (y compris dans `sw.js`).
+
+---
+
 # Version 8 : une précision pour chaque article
 
 ## Ce qui change pour l'utilisateur

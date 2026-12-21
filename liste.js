@@ -2,11 +2,12 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/fireba
 import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, waitForPendingWrites,
   doc, collection, setDoc, updateDoc, addDoc, deleteDoc, onSnapshot, query, orderBy, limit }
   from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { firebaseConfig } from "./firebase-config.js?v=8";
-import { LANGUES, langue, changerLangue, t, appliquerTextes } from "./langues.js?v=8";
-import { RAYONS, classer, ordreRayon, emojiRayon } from "./catalogue.js?v=8";
-import { activerGlisser } from "./glisser.js?v=8";
-import { changerModeMagasin, modeMagasinActif, modeMagasinMemorise } from "./magasin.js?v=8";
+import { firebaseConfig } from "./firebase-config.js?v=10";
+import { LANGUES, langue, changerLangue, t, appliquerTextes } from "./langues.js?v=10";
+import { RAYONS, classer, ordreRayon, emojiRayon } from "./catalogue.js?v=10";
+import { activerGlisser } from "./glisser.js?v=10";
+import { changerModeMagasin, modeMagasinActif, modeMagasinMemorise } from "./magasin.js?v=10";
+import { preparerRecettes } from "./recette.js?v=10";
 
 const $ = (id) => document.getElementById(id);
 const SECTIONS = ["config", "accueil", "prenom-zone", "liste"];
@@ -241,6 +242,13 @@ function preparerHorsLigne() {
 if ("serviceWorker" in navigator && window.isSecureContext) {
   navigator.serviceWorker.register("sw.js").catch((e) => console.warn("Service worker", e));
 }
+
+// ---------- Activité et Partager : blocs repliables (<details>) ----------
+// Fermés par défaut ; on se souvient de ceux que tu as ouverts.
+document.querySelectorAll("details.depliable").forEach((bloc) => {
+  bloc.open = lire("ouvert-" + bloc.id) === "1";
+  bloc.addEventListener("toggle", () => ecrire("ouvert-" + bloc.id, bloc.open ? "1" : ""));
+});
 
 // ---------- Démarrage ----------
 function demarrer() {
@@ -564,14 +572,45 @@ function ouvrirListe() {
   // ----- Rayons : on range chaque ligne dans le groupe de son rayon -----
   // En mode magasin, les articles cochés partent dans un dernier groupe « Dans le panier ».
   const groupes = new Map();   // code du rayon → { bloc, titre, liste }
+  // ----- Replier / déplier un rayon avec la petite flèche -----
+  // Les rayons repliés sont mémorisés sur l'appareil (clé « replies »).
+  const replies = () => { try { return new Set(JSON.parse(lire("replies")) || []); } catch (e) { return new Set(); } };
+  function appliquerRepli(g) {
+    const replie = replies().has(g.code);
+    g.liste.hidden = replie;
+    g.bloc.classList.toggle("replie", replie);
+    g.bouton.setAttribute("aria-expanded", String(!replie));
+  }
+  function replier(codes, replie) {
+    const ensemble = replies();
+    codes.forEach((code) => (replie ? ensemble.add(code) : ensemble.delete(code)));
+    ecrire("replies", JSON.stringify([...ensemble]));
+    groupes.forEach(appliquerRepli);
+  }
+  $("tout-replier").addEventListener("click", () => replier([...groupes.keys()], true));
+  $("tout-deplier").addEventListener("click", () => replier([...groupes.keys()], false));
+
   function groupe(code) {
     if (!groupes.has(code)) {
       const bloc = element("section", "rayon");
       bloc.dataset.rayon = code;
       const titre = element("h3", "rayon-titre");
+      const bouton = element("button", "rayon-bouton");   // le titre entier est cliquable
+      bouton.type = "button";
+      const fleche = element("span", "fleche");
+      fleche.textContent = "▾";
+      fleche.setAttribute("aria-hidden", "true");
+      const nom = element("span", "rayon-nom");
+      bouton.append(fleche, nom);
+      titre.append(bouton);
       const liste = element("ul", "rayon-liste");
+      liste.id = "rayon-" + code;
+      bouton.setAttribute("aria-controls", liste.id);
       bloc.append(titre, liste);
-      groupes.set(code, { bloc, titre, liste });
+      const g = { code, bloc, titre, bouton, nom, liste };
+      bouton.addEventListener("click", () => replier([code], !replies().has(code)));
+      groupes.set(code, g);
+      appliquerRepli(g);
     }
     return groupes.get(code);
   }
@@ -594,7 +633,7 @@ function ouvrirListe() {
       const g = groupe(code);
       const items = parGroupe.get(code);
       const emoji = code === "panier" ? "✅" : emojiRayon(code);
-      g.titre.textContent = `${emoji} ${t("rayon_" + code)} (${items.length})`;
+      g.nom.textContent = `${emoji} ${t("rayon_" + code)} (${items.length})`;
       placer($("articles"), g.bloc, i);
       items.forEach((li, j) => placer(g.liste, li, j));
     });
@@ -628,6 +667,40 @@ function ouvrirListe() {
   $("magasin").addEventListener("click", () => changerModeMagasin(!modeMagasinActif(), afficherMagasin));
   surChangementDeLangue(() => afficherMagasin(modeMagasinActif(), !$("ecran-allume").hidden));
   changerModeMagasin(modeMagasinMemorise(), afficherMagasin);
+
+  // ----- Assistant recettes (voir recette.js) -----
+  // Ajouter les ingrédients à la liste ouverte
+  async function ajouterArticles(articles) {
+    retenir(articles.map((a) => a.nom));
+    pop(t("popRecetteAjout", { n: articles.length }), "ajout");
+    const maintenant = Date.now();
+    await Promise.all([
+      ...articles.map((a, i) => addDoc(refArticles, { ...a, fait: false, par: prenom, date: maintenant + i })),
+      noter("ajout", articles.map((a) => a.nom).join(", ")),
+    ]);
+  }
+  // Créer une nouvelle liste avec les ingrédients, puis l'ouvrir
+  async function nouvelleListeRecette(titre, articles) {
+    const id = crypto.randomUUID();
+    const refNouvelle = doc(db, "listes", id);
+    const maintenant = Date.now();
+    const ecritures = Promise.all([
+      setDoc(refNouvelle, { titre, maj: maintenant }),
+      ...articles.map((a, i) => addDoc(collection(refNouvelle, "articles"),
+        { ...a, fait: false, par: prenom, date: maintenant + i })),
+    ]);
+    try {
+      if (navigator.onLine) await avecDelai(ecritures);
+      retenir(articles.map((a) => a.nom));
+      memoriser(id, titre);
+      popApresChargement("popListeRecette", { titre }, "liste");
+      location.href = "?liste=" + id;
+    } catch (e) {
+      console.error(e);
+      erreur(expliquer(e));
+    }
+  }
+  preparerRecettes({ surNouvelleListe: nouvelleListeRecette, surAjouterIci: ajouterArticles });
 
   // Menu de quantité du formulaire d'ajout
   const qteAjout = menuQuantite("qte-ajout");
