@@ -1,3 +1,20 @@
+# Version 8 : une précision pour chaque article
+
+## Ce qui change pour l'utilisateur
+- Sous « Ajouter un article », un second champ **Précision (facultatif)** : demi-écrémé, bio, 1 kg…
+- La précision s'affiche en italique sous le nom de l'article. Elle apparaît aussi dans le pop-up et l'activité : « Lait (demi-écrémé) ×6 ».
+- **Modifier** ouvre maintenant deux champs : le nom et la précision.
+- Les précisions déjà utilisées sont proposées à la saisie, comme les noms d'articles.
+
+## Comment c'est fait
+- Firestore : chaque article a un nouveau champ `precision` (texte, vide si rien). Les anciens articles n'en ont pas : rien ne s'affiche pour eux.
+- `liste.js` : la petite fonction `complet(nom, precision)` fabrique « Lait (demi-écrémé) » pour les pop-ups et l'activité. Le rayon et l'emoji se calculent toujours à partir du nom seul.
+- Suggestions : `retenirPrecision()` garde les précisions dans le `localStorage`, et un second `<datalist id="suggestions-precision">` les propose.
+- `index.html` : le champ `#precision` ; `liste.css` : le style du texte en italique (`.detail`).
+- Fichiers chargés avec `?v=8` (y compris dans `sw.js`).
+
+---
+
 # Version 7 : rayons, emojis, suggestions, glisser, mode magasin, avatars, hors ligne
 
 ## Nouveaux fichiers

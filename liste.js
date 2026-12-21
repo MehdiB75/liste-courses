@@ -2,11 +2,11 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/fireba
 import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, waitForPendingWrites,
   doc, collection, setDoc, updateDoc, addDoc, deleteDoc, onSnapshot, query, orderBy, limit }
   from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { firebaseConfig } from "./firebase-config.js?v=7";
-import { LANGUES, langue, changerLangue, t, appliquerTextes } from "./langues.js?v=7";
-import { RAYONS, classer, ordreRayon, emojiRayon } from "./catalogue.js?v=7";
-import { activerGlisser } from "./glisser.js?v=7";
-import { changerModeMagasin, modeMagasinActif, modeMagasinMemorise } from "./magasin.js?v=7";
+import { firebaseConfig } from "./firebase-config.js?v=8";
+import { LANGUES, langue, changerLangue, t, appliquerTextes } from "./langues.js?v=8";
+import { RAYONS, classer, ordreRayon, emojiRayon } from "./catalogue.js?v=8";
+import { activerGlisser } from "./glisser.js?v=8";
+import { changerModeMagasin, modeMagasinActif, modeMagasinMemorise } from "./magasin.js?v=8";
 
 const $ = (id) => document.getElementById(id);
 const SECTIONS = ["config", "accueil", "prenom-zone", "liste"];
@@ -201,7 +201,23 @@ function retenir(noms) {
   ecrire("historique", JSON.stringify(liste.slice(0, 300)));
   remplirSuggestions();
 }
+// Précisions déjà utilisées (« demi-écrémé », « bio »…), proposées à la saisie
+function precisions() {
+  try { return JSON.parse(lire("precisions")) || []; } catch (e) { return []; }
+}
+function retenirPrecision(texte) {
+  if (!texte) return;
+  const liste = precisions().filter((p) => p.toLowerCase() !== texte.toLowerCase());
+  liste.unshift(texte);
+  ecrire("precisions", JSON.stringify(liste.slice(0, 100)));
+  remplirSuggestions();
+}
 function remplirSuggestions() {
+  $("suggestions-precision").replaceChildren(...precisions().map((p) => {
+    const option = document.createElement("option");
+    option.value = p;
+    return option;
+  }));
   // <datalist> : le navigateur affiche lui-même les propositions qui contiennent ce qu'on tape
   $("suggestions").replaceChildren(...historique().map((nom) => {
     const option = document.createElement("option");
@@ -383,6 +399,8 @@ function ouvrirListe() {
   // Les lignes sont rangées par rayon (voir ranger()).
   const lignes = new Map();
   const avecQte = (nom, qte) => (qte > 1 ? `${nom} ×${qte}` : nom);
+  // « Lait » + « demi-écrémé » → « Lait (demi-écrémé) »
+  const complet = (nom, precision) => (precision ? `${nom} (${precision})` : nom);
 
   const QTE_MAX = 100;   // quantité maximale proposée dans les menus
 
@@ -437,6 +455,14 @@ function ouvrirListe() {
     champ.type = "text";
     champ.maxLength = 80;
     champ.hidden = true;
+    const detail = element("span", "detail");       // la précision, sous le nom
+    const textes = element("div", "textes");
+    textes.append(etiquette, detail);
+    const champPrecision = element("input", "champ-precision");
+    champPrecision.type = "text";
+    champPrecision.maxLength = 60;
+    champPrecision.hidden = true;
+    champPrecision.setAttribute("list", "suggestions-precision");
     const avatar = creerAvatar("");
     const qte = menuQuantite("q-" + id);
     const modifier = element("button", "modifier");
@@ -445,55 +471,63 @@ function ouvrirListe() {
     retirer.type = "button";
     const actions = element("div", "actions");
     actions.append(zoneQuantite(qte), modifier, retirer);
-    carte.append(case_, emoji, etiquette, champ, avatar, actions);
+    carte.append(case_, emoji, textes, champ, avatar, champPrecision, actions);
     li.append(fondCocher, fondSupprimer, carte);
     li.donnees = d;
     li.enModification = false;
-    li.parts = { fondCocher, fondSupprimer, case_, emoji, etiquette, champ, avatar, qte, modifier, retirer };
+    li.parts = { fondCocher, fondSupprimer, case_, emoji, etiquette, detail, textes, champ, champPrecision, avatar, qte, modifier, retirer };
 
     case_.addEventListener("change", () => cocher(id, case_.checked));
 
     qte.addEventListener("change", async () => {
       const n = Number(qte.value);
-      pop(t("popQte", { nom: li.donnees.nom, qte: n }), "modif");
-      annoncer(t("annonceQte", { nom: li.donnees.nom, qte: n }));
-      await Promise.all([updateDoc(doc(refArticles, id), { qte: n }), noter("quantite", avecQte(li.donnees.nom, n))]);
+      const nomComplet = complet(li.donnees.nom, li.donnees.precision);
+      pop(t("popQte", { nom: nomComplet, qte: n }), "modif");
+      annoncer(t("annonceQte", { nom: nomComplet, qte: n }));
+      await Promise.all([updateDoc(doc(refArticles, id), { qte: n }), noter("quantite", avecQte(nomComplet, n))]);
     });
 
     // Modifier : 1er clic = ouvrir le champ, 2e clic (ou Entrée) = enregistrer, Échap = annuler
     const ouvrirModif = () => {
       li.enModification = true;
       champ.value = li.donnees.nom;
+      champPrecision.value = li.donnees.precision || "";
       majLigne(li);
       champ.focus();
       champ.select();
     };
     const fermerModif = () => { li.enModification = false; majLigne(li); modifier.focus(); };
     const enregistrer = async () => {
-      const ancien = li.donnees.nom;
+      const ancien = complet(li.donnees.nom, li.donnees.precision);
       const nom = champ.value.trim();
+      const precision = champPrecision.value.trim();
       fermerModif();
-      if (!nom || nom === ancien) return;
-      li.donnees = { ...li.donnees, nom };
+      if (!nom) return;
+      const nouveau = complet(nom, precision);
+      if (nouveau === ancien) return;
+      li.donnees = { ...li.donnees, nom, precision };
       majLigne(li);
       ranger();   // le nouveau nom peut changer de rayon
       retenir([nom]);
-      pop(t("popModif", { nom }), "modif");
-      annoncer(t("annonceModif", { ancien, nom }));
-      await Promise.all([updateDoc(doc(refArticles, id), { nom }), noter("modification", nom, ancien)]);
+      retenirPrecision(precision);
+      pop(t("popModif", { nom: nouveau }), "modif");
+      annoncer(t("annonceModif", { ancien, nom: nouveau }));
+      await Promise.all([updateDoc(doc(refArticles, id), { nom, precision }), noter("modification", nouveau, ancien)]);
     };
     modifier.addEventListener("click", () => (li.enModification ? enregistrer() : ouvrirModif()));
-    champ.addEventListener("keydown", (e) => {
+    const clavier = (e) => {
       if (e.key === "Enter") { e.preventDefault(); enregistrer(); }
       if (e.key === "Escape") fermerModif();
-    });
+    };
+    champ.addEventListener("keydown", clavier);
+    champPrecision.addEventListener("keydown", clavier);
 
-    retirer.addEventListener("click", () => supprimer(id, li.donnees.nom));
+    retirer.addEventListener("click", () => supprimer(id, complet(li.donnees.nom, li.donnees.precision)));
 
     // Glisser : à droite = cocher / décocher, à gauche = supprimer
     activerGlisser(carte, {
       droite: () => cocher(id, !li.donnees.fait),
-      gauche: () => supprimer(id, li.donnees.nom),
+      gauche: () => supprimer(id, complet(li.donnees.nom, li.donnees.precision)),
     });
 
     majLigne(li);
@@ -507,12 +541,17 @@ function ouvrirListe() {
     p.case_.checked = !!d.fait;
     p.emoji.textContent = classer(d.nom).emoji;
     p.etiquette.textContent = d.nom;
-    p.etiquette.hidden = li.enModification;
+    p.detail.textContent = d.precision || "";
+    p.detail.hidden = !d.precision;
+    p.textes.hidden = li.enModification;
     p.champ.hidden = !li.enModification;
+    p.champPrecision.hidden = !li.enModification;
     p.champ.setAttribute("aria-label", t("nomArticle"));
+    p.champPrecision.setAttribute("aria-label", t("precision"));
+    p.champPrecision.placeholder = t("precisionExemple");
     majAvatar(p.avatar, d.par);
     p.qte.value = String(d.qte || 1);
-    p.qte.setAttribute("aria-label", t("quantiteDe", { nom: d.nom }));
+    p.qte.setAttribute("aria-label", t("quantiteDe", { nom: complet(d.nom, d.precision) }));
     p.modifier.textContent = li.enModification ? t("enregistrer") : t("modifier");
     p.modifier.setAttribute("aria-label", li.enModification ? t("enregistrer") : t("modifierNom", { nom: d.nom }));
     p.retirer.textContent = t("retirer");
@@ -600,15 +639,19 @@ function ouvrirListe() {
     const nom = $("nouvel-article").value.trim();
     if (!nom) return;
     const qte = Number(qteAjout.value);
+    const precision = $("precision").value.trim();
+    const nomComplet = avecQte(complet(nom, precision), qte);
     $("nouvel-article").value = "";
+    $("precision").value = "";
     qteAjout.value = "1";
     $("nouvel-article").focus();
     retenir([nom]);
-    pop(t("popAjout", { nom: `${classer(nom).emoji} ${avecQte(nom, qte)}` }), "ajout");
-    annoncer(t("annonceAjout", { nom: avecQte(nom, qte) }));
+    retenirPrecision(precision);
+    pop(t("popAjout", { nom: `${classer(nom).emoji} ${nomComplet}` }), "ajout");
+    annoncer(t("annonceAjout", { nom: nomComplet }));
     await Promise.all([
-      addDoc(refArticles, { nom, qte, fait: false, par: prenom, date: Date.now() }),
-      noter("ajout", avecQte(nom, qte)),
+      addDoc(refArticles, { nom, precision, qte, fait: false, par: prenom, date: Date.now() }),
+      noter("ajout", nomComplet),
     ]);
   });
 

@@ -11,12 +11,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700&display=swap">
-  <link rel="stylesheet" href="liste.css?v=7">
+  <link rel="stylesheet" href="liste.css?v=8">
   <script>
     // Applique le thème mémorisé tout de suite, pour éviter un flash de couleurs au chargement
     try { document.documentElement.dataset.theme = localStorage.getItem("theme") || "fun"; } catch (e) {}
   </script>
-  <script type="module" src="liste.js?v=7"></script>
+  <script type="module" src="liste.js?v=8"></script>
 </head>
 <body>
   <a class="skip" href="#contenu" data-t="evitement">Aller au contenu</a>
@@ -83,6 +83,9 @@
         <label for="nouvel-article" class="sr-only" data-t="nouvelArticle">Nouvel article</label>
         <input id="nouvel-article" type="text" maxlength="80" placeholder="Ajouter un article" data-t-placeholder="ajouterArticle" autocomplete="off" list="suggestions" required>
         <datalist id="suggestions"></datalist>
+        <label for="precision" class="sr-only" data-t="precision">Précision</label>
+        <input id="precision" class="precision" type="text" maxlength="60" placeholder="Précision (facultatif) : demi-écrémé, bio, 1 kg…" data-t-placeholder="precisionExemple" autocomplete="off" list="suggestions-precision">
+        <datalist id="suggestions-precision"></datalist>
         <label id="qte-ajout-zone" class="qte-zone">
           <span class="qte-texte" data-t="qteCourt">Qté</span>
         </label>

@@ -105,6 +105,8 @@ const TEXTES = {
     ajoutePar: "Ajouté par {par}",
     horsLigne: "📡 Hors ligne : tes changements seront envoyés dès le retour du réseau.",
     popSynchro: "Liste synchronisée",
+    precision: "Précision",
+    precisionExemple: "Précision (facultatif) : demi-écrémé, bio, 1 kg…",
     inconnue: "inconnue",
   },
   en: {
@@ -208,6 +210,8 @@ const TEXTES = {
     ajoutePar: "Added by {par}",
     horsLigne: "📡 Offline: your changes will be sent as soon as you’re back online.",
     popSynchro: "List synced",
+    precision: "Details",
+    precisionExemple: "Details (optional): semi-skimmed, organic, 1 kg…",
     inconnue: "unknown",
   },
   es: {
@@ -311,6 +315,8 @@ const TEXTES = {
     ajoutePar: "Añadido por {par}",
     horsLigne: "📡 Sin conexión: tus cambios se enviarán en cuanto vuelva la red.",
     popSynchro: "Lista sincronizada",
+    precision: "Detalle",
+    precisionExemple: "Detalle (opcional): semidesnatada, ecológico, 1 kg…",
     inconnue: "desconocido",
   },
   ca: {
@@ -414,6 +420,8 @@ const TEXTES = {
     ajoutePar: "Afegit per {par}",
     horsLigne: "📡 Sense connexió: els teus canvis s’enviaran quan torni la xarxa.",
     popSynchro: "Llista sincronitzada",
+    precision: "Detall",
+    precisionExemple: "Detall (opcional): semidesnatada, ecològic, 1 kg…",
     inconnue: "desconegut",
   },
 };
