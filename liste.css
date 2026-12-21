@@ -201,31 +201,87 @@ select.qte { width: auto; min-width: 4.2rem; min-height: 2.75rem; padding: 0.3re
 .erreur { padding: 0.9rem 1rem; color: #fff; background: var(--alerte); border-radius: 1rem; font-weight: 600; }
 .erreur[hidden] { display: none; }
 
-/* ---------- Gros pop-up de confirmation ---------- */
+/* ---------- Gros pop-ups de confirmation ---------- */
+/* Couleur selon l'action : ajout, retrait, modif, liste (chaque thème a les siennes) */
+:root { --pop-ajout: #12b886; --pop-retrait: #e03131; --pop-modif: #6b2bd9; --pop-liste: #f08c00; }
+[data-theme="nature"] { --pop-ajout: #4c9a2a; --pop-retrait: #b5501a; --pop-modif: #3f7f6b; --pop-liste: #c79a1e; }
+[data-theme="sombre"] { --pop-ajout: #3ddc97; --pop-retrait: #ff7a7f; --pop-modif: #b79cff; --pop-liste: #ffd23f; }
+[data-theme="disco"]  { --pop-ajout: #00f5d4; --pop-retrait: #ff2e93; --pop-modif: #ffe600; --pop-liste: #00bbf9; }
+.pop { --pop-c: var(--pop-ajout); }
+.pop[data-type="retrait"] { --pop-c: var(--pop-retrait); }
+.pop[data-type="modif"] { --pop-c: var(--pop-modif); }
+.pop[data-type="liste"] { --pop-c: var(--pop-liste); }
+
 .pop {
   position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 0.8rem;
   pointer-events: none; z-index: 20; text-align: center; padding: 1rem;
 }
 .pop[hidden] { display: none; }
+.pop-anim { animation: pop-sortie 1.6s ease-in forwards; }
+@keyframes pop-sortie { 0%, 75% { opacity: 1; } 100% { opacity: 0; } }
+
+/* Thème Fun (par défaut) : rond qui rebondit + bulle blanche */
 .pop-rond {
-  display: grid; place-items: center; width: 7.5rem; height: 7.5rem; font-size: 4rem; font-weight: 700; color: #fff;
-  background: linear-gradient(135deg, var(--menthe), #0a8f68); border-radius: 50%;
-  box-shadow: 0 0 0 0.6rem rgb(18 184 134 / 0.25), 0 14px 30px rgb(10 143 104 / 0.4);
+  display: grid; place-items: center; width: 7.5rem; height: 7.5rem; font-size: 4rem; font-weight: 700; line-height: 1; color: #fff;
+  background: var(--pop-c); border-radius: 50%;
+  box-shadow: 0 0 0 0.6rem color-mix(in srgb, var(--pop-c) 25%, transparent), 0 14px 30px color-mix(in srgb, var(--pop-c) 45%, transparent);
 }
 .pop-texte {
   max-width: 20rem; padding: 0.6rem 1.2rem; font: 700 1.35rem var(--titres); color: var(--texte);
   background: var(--carte); border-radius: 999px; box-shadow: 0 10px 30px rgb(42 24 70 / 0.2); overflow-wrap: anywhere;
 }
-.pop-anim { animation: pop-sortie 1.6s ease-in forwards; }
 .pop-anim .pop-rond { animation: pop-rebond 0.5s cubic-bezier(.2,1.6,.4,1); }
 .pop-anim .pop-texte { animation: pop-rebond 0.5s 0.08s cubic-bezier(.2,1.6,.4,1) backwards; }
 @keyframes pop-rebond { from { transform: scale(0); } to { transform: scale(1); } }
-@keyframes pop-sortie { 0%, 75% { opacity: 1; } 100% { opacity: 0; } }
+
+/* Thème Nature : une feuille qui pousse en tournant doucement */
+[data-theme="nature"] .pop-rond {
+  border-radius: 0 65% 0 65%; font-size: 3.4rem;
+  box-shadow: 0 10px 0 -2px color-mix(in srgb, var(--pop-c) 55%, #000), 0 16px 30px rgb(31 51 36 / 0.3);
+}
+[data-theme="nature"] .pop-texte { border-radius: 1.2rem 0.3rem 1.2rem 0.3rem; border: 3px solid var(--pop-c); box-shadow: 0 8px 20px rgb(31 51 36 / 0.2); }
+[data-theme="nature"] .pop-texte::before { content: "🌿 "; }
+[data-theme="nature"] .pop-anim .pop-rond { animation: pousse 0.8s cubic-bezier(.3,1.3,.5,1); }
+[data-theme="nature"] .pop-anim .pop-texte { animation: monte 0.6s 0.15s ease-out backwards; }
+@keyframes pousse { from { transform: scale(0) rotate(-90deg); } to { transform: scale(1) rotate(0); } }
+@keyframes monte { from { opacity: 0; transform: translateY(1.5rem); } to { opacity: 1; transform: none; } }
+
+/* Thème Sombre : carte néon qui glisse du haut */
+[data-theme="sombre"] .pop-rond {
+  width: 6.5rem; height: 6.5rem; font-size: 3.4rem; color: var(--pop-c); background: var(--carte);
+  border: 3px solid var(--pop-c); border-radius: 1.6rem;
+  box-shadow: 0 0 24px color-mix(in srgb, var(--pop-c) 60%, transparent), inset 0 0 18px color-mix(in srgb, var(--pop-c) 25%, transparent);
+  text-shadow: 0 0 12px var(--pop-c);
+}
+[data-theme="sombre"] .pop-texte { border-radius: 0.9rem; border: 1px solid var(--pop-c); box-shadow: 0 0 20px rgb(0 0 0 / 0.6); }
+[data-theme="sombre"] .pop-anim .pop-rond,
+[data-theme="sombre"] .pop-anim .pop-texte { animation: glisse 0.45s ease-out backwards; }
+[data-theme="sombre"] .pop-anim .pop-texte { animation-delay: 0.08s; }
+@keyframes glisse { from { opacity: 0; transform: translateY(-3rem); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+
+/* Thème Disco : boule arc-en-ciel qui tourne et clignote */
+[data-theme="disco"] .pop-rond {
+  width: 8rem; height: 8rem; color: #fff; text-shadow: 0 0 8px #000, 0 0 2px #000;
+  background: conic-gradient(#ff2e93, #ffe600, #00f5d4, #00bbf9, #9b5de5, #ff2e93);
+  border: 6px solid var(--pop-c);
+  box-shadow: 0 0 30px var(--pop-c), 0 0 60px color-mix(in srgb, var(--pop-c) 50%, transparent);
+}
+[data-theme="disco"] .pop-texte {
+  color: #fff; background: linear-gradient(90deg, #ff2e93, #9b5de5, #00bbf9); border: 3px solid var(--pop-c);
+  box-shadow: 0 0 25px var(--pop-c); text-shadow: 0 1px 2px rgb(0 0 0 / 0.5);
+}
+[data-theme="disco"] .pop-texte::before { content: "✨ "; }
+[data-theme="disco"] .pop-texte::after { content: " ✨"; }
+[data-theme="disco"] .pop-anim .pop-rond { animation: tourne 0.7s cubic-bezier(.2,1.3,.4,1), clignote 0.35s 0.7s steps(2) infinite; }
+[data-theme="disco"] .pop-anim .pop-texte { animation: pop-rebond 0.5s 0.2s cubic-bezier(.2,1.8,.4,1) backwards; }
+@keyframes tourne { from { transform: scale(0) rotate(-540deg); } to { transform: scale(1) rotate(0); } }
+@keyframes clignote { to { filter: hue-rotate(120deg) brightness(1.2); } }
+
 @keyframes arrivee { from { opacity: 0; transform: translateY(-8px) scale(0.97); } to { opacity: 1; transform: none; } }
 
 /* Pour les personnes qui ont demandé moins d'animations dans leur téléphone */
 @media (prefers-reduced-motion: reduce) {
   [data-theme="disco"] .entete { animation: none; }
-  *, .pop-anim, .pop-anim .pop-rond, .pop-anim .pop-texte { animation-duration: 0.01ms !important; transition: none !important; }
+  *, .pop-anim .pop-rond, .pop-anim .pop-texte { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
   .pop-anim { animation: pop-sortie 1.6s steps(1, end) forwards !important; }
 }

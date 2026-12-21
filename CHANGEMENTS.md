@@ -1,3 +1,27 @@
+# Version 6 : quantité jusqu'à 100 et pop-ups partout
+
+## Ce qui change pour l'utilisateur
+- **Quantité de 1 à 100** (constante `QTE_MAX` dans `liste.js`).
+- **Un pop-up pour chaque action**, avec une icône et une couleur propres :
+  - ✓ ajout d'un produit (vert) ;
+  - ✕ suppression d'un produit ou retrait d'une liste (rouge) ;
+  - ✎ modification du nom ou de la quantité (violet) ;
+  - ☰ listes : création, ouverture, renommage (orange).
+- **Chaque thème a son style de pop-up** :
+  - 🎉 Fun : un rond qui rebondit et une bulle blanche ;
+  - 🌿 Nature : une feuille qui pousse en tournant, avec une étiquette 🌿 ;
+  - 🌙 Sombre : une carte néon qui glisse du haut, avec un effet lumineux ;
+  - 🪩 Disco : une boule arc-en-ciel qui tourne et clignote, avec des ✨.
+- Les pop-ups s'affichent tout de suite, sans attendre la réponse de Firebase.
+
+## Comment c'est fait
+- `liste.js` : `pop(texte, type)`, avec `type` = `"ajout"`, `"retrait"`, `"modif"` ou `"liste"`. Quand la page change (créer, ouvrir, retirer une liste), `popApresChargement()` garde le pop-up dans `sessionStorage`, et `popEnAttente()` l'affiche une fois la nouvelle page chargée.
+- `liste.css` : couleurs `--pop-ajout`, `--pop-retrait`, `--pop-modif`, `--pop-liste` pour chaque thème, et une forme et une animation par thème (`[data-theme="nature"] .pop-rond`…).
+- `langues.js` : 7 nouveaux textes dans les 4 langues.
+- Fichiers chargés avec `?v=6`.
+
+---
+
 # Version 5 : une appli plus vivante
 
 ## Ce qui change pour l'utilisateur

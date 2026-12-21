@@ -11,12 +11,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700&display=swap">
-  <link rel="stylesheet" href="liste.css?v=5">
+  <link rel="stylesheet" href="liste.css?v=6">
   <script>
     // Applique le thème mémorisé tout de suite, pour éviter un flash de couleurs au chargement
     try { document.documentElement.dataset.theme = localStorage.getItem("theme") || "fun"; } catch (e) {}
   </script>
-  <script type="module" src="liste.js?v=5"></script>
+  <script type="module" src="liste.js?v=6"></script>
 </head>
 <body>
   <a class="skip" href="#contenu" data-t="evitement">Aller au contenu</a>
@@ -110,7 +110,7 @@
   </main>
 
   <div id="pop" class="pop" aria-hidden="true" hidden>
-    <span class="pop-rond">✓</span>
+    <span id="pop-icone" class="pop-rond">✓</span>
     <span id="pop-texte" class="pop-texte"></span>
   </div>
   <p id="annonce" class="sr-only" role="status" aria-live="polite"></p>

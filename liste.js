@@ -1,8 +1,8 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getFirestore, doc, collection, setDoc, updateDoc, addDoc, deleteDoc, onSnapshot, query, orderBy, limit }
   from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { firebaseConfig } from "./firebase-config.js?v=5";
-import { LANGUES, langue, changerLangue, t, appliquerTextes } from "./langues.js?v=5";
+import { firebaseConfig } from "./firebase-config.js?v=6";
+import { LANGUES, langue, changerLangue, t, appliquerTextes } from "./langues.js?v=6";
 
 const $ = (id) => document.getElementById(id);
 const SECTIONS = ["config", "accueil", "prenom-zone", "liste"];
@@ -119,10 +119,15 @@ window.addEventListener("unhandledrejection", (ev) => { console.error(ev.reason)
 const avecDelai = (promesse, ms = 8000) =>
   Promise.race([promesse, new Promise((_, rejeter) => setTimeout(() => rejeter(new Error("delai")), ms))]);
 
-// Gros pop-up animé au centre de l'écran (ne bloque pas les clics, disparaît tout seul)
+// Gros pop-up animé au centre de l'écran (ne bloque pas les clics, disparaît tout seul).
+// type : "ajout", "retrait", "modif" ou "liste" → icône et couleur différentes.
+// Le style (forme, animation) dépend du thème : voir liste.css.
+const ICONES_POP = { ajout: "✓", retrait: "✕", modif: "✎", liste: "☰" };
 let minuteurPop;
-function pop(texte) {
+function pop(texte, type = "ajout") {
   const boite = $("pop");
+  boite.dataset.type = type;
+  $("pop-icone").textContent = ICONES_POP[type] || ICONES_POP.ajout;
   $("pop-texte").textContent = texte;
   boite.hidden = false;
   boite.classList.remove("pop-anim");
@@ -130,6 +135,16 @@ function pop(texte) {
   boite.classList.add("pop-anim");
   clearTimeout(minuteurPop);
   minuteurPop = setTimeout(() => { boite.hidden = true; }, 1600);
+}
+
+// Pop-up à afficher après un changement de page (créer, ouvrir ou retirer une liste)
+function popApresChargement(cle, valeurs, type) {
+  try { sessionStorage.setItem("pop", JSON.stringify({ cle, valeurs, type })); } catch (e) { /* tant pis */ }
+}
+function popEnAttente() {
+  let attente = null;
+  try { attente = JSON.parse(sessionStorage.getItem("pop")); sessionStorage.removeItem("pop"); } catch (e) { return; }
+  if (attente) setTimeout(() => pop(t(attente.cle, attente.valeurs), attente.type), 250);
 }
 
 function annoncer(texte) {
@@ -142,6 +157,7 @@ function annoncer(texte) {
 function demarrer() {
   preparerLangues();
   preparerThemes();
+  popEnAttente();
   if (!firebaseConfig.apiKey || firebaseConfig.apiKey.startsWith("COLLE")) { montrer("config"); return; }
   db = getFirestore(initializeApp(firebaseConfig));
 
@@ -179,6 +195,7 @@ async function creerListe() {
   try {
     await avecDelai(setDoc(doc(db, "listes", id), { titre, maj: Date.now() }));
     memoriser(id, titre);
+    popApresChargement("popListeCreee", {}, "liste");
     location.href = "?liste=" + id + "&nouvelle=1";
   } catch (e) {
     console.error(e);
@@ -189,12 +206,18 @@ $("creer").addEventListener("click", creerListe);
 $("nouvelle-liste").addEventListener("click", creerListe);
 
 // Basculer d'une liste à l'autre
-$("choix-liste").addEventListener("change", () => allerA($("choix-liste").value));
+$("choix-liste").addEventListener("change", () => {
+  const choisie = mesListes().find((l) => l.id === $("choix-liste").value);
+  if (choisie) popApresChargement("popListeOuverte", { titre: choisie.titre }, "liste");
+  allerA($("choix-liste").value);
+});
 
 // Retirer la liste de cet appareil (elle n'est pas supprimée de Firestore)
 $("oublier").addEventListener("click", () => {
   const restantes = mesListes().filter((l) => l.id !== listeId);
+  const retiree = mesListes().find((l) => l.id === listeId);
   sauverListes(restantes);
+  popApresChargement("popListeRetiree", { titre: retiree ? retiree.titre : "" }, "retrait");
   if (restantes.length) { ecrire("derniereListe", restantes[0].id); allerA(restantes[0].id); }
   else { effacer("derniereListe"); allerA(""); }
 });
@@ -260,6 +283,7 @@ function ouvrirListe() {
     const titre = $("titre").value.trim();
     if (!titre) return;
     memoriser(listeId, titre);
+    pop(t("popListeRenommee", { titre }), "liste");
     await updateDoc(refListe, { titre, maj: Date.now() });
     await noter("renommage", titre);
   });
@@ -271,7 +295,7 @@ function ouvrirListe() {
   const lignes = new Map();
   const avecQte = (nom, qte) => (qte > 1 ? `${nom} ×${qte}` : nom);
 
-  const QTE_MAX = 10;   // quantité maximale proposée dans les menus
+  const QTE_MAX = 100;   // quantité maximale proposée dans les menus
 
   // Menu de quantité précédé d'un petit libellé visible « Qté »
   function zoneQuantite(menu) {
@@ -329,9 +353,10 @@ function ouvrirListe() {
 
     qte.addEventListener("change", async () => {
       const n = Number(qte.value);
+      pop(t("popQte", { nom: li.donnees.nom, qte: n }), "modif");
+      annoncer(t("annonceQte", { nom: li.donnees.nom, qte: n }));
       await updateDoc(doc(refArticles, id), { qte: n });
       await noter("quantite", avecQte(li.donnees.nom, n));
-      annoncer(t("annonceQte", { nom: li.donnees.nom, qte: n }));
     });
 
     // Modifier : 1er clic = ouvrir le champ, 2e clic (ou Entrée) = enregistrer, Échap = annuler
@@ -350,9 +375,10 @@ function ouvrirListe() {
       if (!nom || nom === ancien) return;
       li.donnees = { ...li.donnees, nom };
       majLigne(li);
+      pop(t("popModif", { nom }), "modif");
+      annoncer(t("annonceModif", { ancien, nom }));
       await updateDoc(doc(refArticles, id), { nom });
       await noter("modification", nom, ancien);
-      annoncer(t("annonceModif", { ancien, nom }));
     };
     modifier.addEventListener("click", () => (li.enModification ? enregistrer() : ouvrirModif()));
     champ.addEventListener("keydown", (e) => {
@@ -362,9 +388,10 @@ function ouvrirListe() {
 
     retirer.addEventListener("click", async () => {
       const nom = li.donnees.nom;
+      pop(t("popRetrait", { nom }), "retrait");
+      annoncer(t("annonceRetrait", { nom }));
       await deleteDoc(doc(refArticles, id));
       await noter("retrait", nom);
-      annoncer(t("annonceRetrait", { nom }));
     });
     majLigne(li);
     return li;
@@ -420,10 +447,10 @@ function ouvrirListe() {
     $("nouvel-article").value = "";
     qteAjout.value = "1";
     $("nouvel-article").focus();
+    pop(t("popAjout", { nom: avecQte(nom, qte) }), "ajout");
+    annoncer(t("annonceAjout", { nom: avecQte(nom, qte) }));
     await addDoc(refArticles, { nom, qte, fait: false, par: prenom, date: Date.now() });
     await noter("ajout", avecQte(nom, qte));
-    annoncer(t("annonceAjout", { nom: avecQte(nom, qte) }));
-    pop(t("popAjout", { nom: avecQte(nom, qte) }));
   });
 
   // Activité (30 dernières lignes)
