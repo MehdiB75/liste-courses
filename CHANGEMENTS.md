@@ -1,3 +1,23 @@
+# Version 5 : une appli plus vivante
+
+## Ce qui change pour l'utilisateur
+- **Couleurs vives** et **polices plus fun** : Fredoka pour les titres et les boutons, Nunito pour le texte (Google Fonts).
+- **4 thèmes** au choix avec le bouton en haut à droite : 🎉 Fun, 🌿 Nature, 🌙 Sombre, 🪩 Disco (bandeau arc-en-ciel animé). Le thème est mémorisé sur l'appareil. Sur téléphone, le bouton n'affiche que l'icône.
+- **Gros pop-up animé** au centre de l'écran quand on ajoute un produit (« Fraises ×2 ajouté ! »). Il disparaît tout seul et ne bloque rien.
+- Le bouton **+ Ajouter** est plus gros, et les articles sont des cartes avec une bordure de couleur.
+- **Boutons de partage** : WhatsApp, X, e-mail et Instagram, avec le titre de la liste et son lien.
+  - Instagram ne permet pas de partager depuis un site web. Sur téléphone, le bouton ouvre donc le menu de partage du téléphone, où Instagram apparaît. Sur ordinateur, il copie le lien pour le coller dans un message Instagram.
+- Les animations sont coupées pour les personnes qui ont activé « Réduire les animations » sur leur téléphone.
+
+## Comment c'est fait
+- `liste.css` : toutes les couleurs sont des variables (`--rose`, `--carte`, `--entete`…). Chaque thème (`[data-theme="nature"]`, etc.) remplace seulement ces variables. Pour créer un thème, copie un bloc, change les couleurs, et ajoute-le dans `THEMES` dans `liste.js`.
+- `liste.js` : fonctions `pop()` (le pop-up), `preparerThemes()`, `majPartage()` (liens de partage), et le bouton Instagram avec `navigator.share`.
+- `index.html` : polices Google, bouton de thème, boutons de partage, pop-up, et un petit script qui applique le thème avant l'affichage (pas de flash de couleurs).
+- `langues.js` : nouveaux textes dans les 4 langues.
+- Fichiers chargés avec `?v=5` pour que les téléphones prennent bien la nouvelle version.
+
+---
+
 # Modifier un article et choisir une quantité (1 à 10)
 
 ## Ce qui change pour l'utilisateur

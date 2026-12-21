@@ -1,8 +1,8 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getFirestore, doc, collection, setDoc, updateDoc, addDoc, deleteDoc, onSnapshot, query, orderBy, limit }
   from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { firebaseConfig } from "./firebase-config.js?v=4";
-import { LANGUES, langue, changerLangue, t, appliquerTextes } from "./langues.js?v=4";
+import { firebaseConfig } from "./firebase-config.js?v=5";
+import { LANGUES, langue, changerLangue, t, appliquerTextes } from "./langues.js?v=5";
 
 const $ = (id) => document.getElementById(id);
 const SECTIONS = ["config", "accueil", "prenom-zone", "liste"];
@@ -53,6 +53,37 @@ let abonnementsActifs = false;
 const aRafraichir = [];
 function surChangementDeLangue(fn) { aRafraichir.push(fn); }
 
+// ---------- Thèmes ----------
+// Le bouton fait défiler les thèmes. Les couleurs de chaque thème sont dans liste.css.
+const THEMES = [
+  { code: "fun", icone: "🎉", couleur: "#6b2bd9" },
+  { code: "nature", icone: "🌿", couleur: "#2f6b3a" },
+  { code: "sombre", icone: "🌙", couleur: "#14121c" },
+  { code: "disco", icone: "🪩", couleur: "#1a0633" },
+];
+function themeActuel() { return THEMES.find((th) => th.code === document.documentElement.dataset.theme) || THEMES[0]; }
+function afficherTheme() {
+  const th = themeActuel();
+  const nom = t("theme_" + th.code);
+  const nomVisible = document.createElement("span");
+  nomVisible.className = "theme-nom";
+  nomVisible.textContent = " " + nom;
+  $("theme").replaceChildren(th.icone, nomVisible);
+  $("theme").setAttribute("aria-label", t("themeBouton", { nom }));
+  document.querySelector('meta[name="theme-color"]').content = th.couleur;
+}
+function preparerThemes() {
+  afficherTheme();
+  surChangementDeLangue(afficherTheme);
+  $("theme").addEventListener("click", () => {
+    const suivant = THEMES[(THEMES.indexOf(themeActuel()) + 1) % THEMES.length];
+    document.documentElement.dataset.theme = suivant.code;
+    ecrire("theme", suivant.code);
+    afficherTheme();
+    annoncer(t("themeChoisi", { nom: t("theme_" + suivant.code) }));
+  });
+}
+
 function preparerLangues() {
   $("langue").replaceChildren(...Object.entries(LANGUES).map(([code, nom]) => {
     const option = document.createElement("option");
@@ -88,6 +119,19 @@ window.addEventListener("unhandledrejection", (ev) => { console.error(ev.reason)
 const avecDelai = (promesse, ms = 8000) =>
   Promise.race([promesse, new Promise((_, rejeter) => setTimeout(() => rejeter(new Error("delai")), ms))]);
 
+// Gros pop-up animé au centre de l'écran (ne bloque pas les clics, disparaît tout seul)
+let minuteurPop;
+function pop(texte) {
+  const boite = $("pop");
+  $("pop-texte").textContent = texte;
+  boite.hidden = false;
+  boite.classList.remove("pop-anim");
+  void boite.offsetWidth;   // relance l'animation même si le pop-up est déjà visible
+  boite.classList.add("pop-anim");
+  clearTimeout(minuteurPop);
+  minuteurPop = setTimeout(() => { boite.hidden = true; }, 1600);
+}
+
 function annoncer(texte) {
   const zone = $("annonce");
   zone.textContent = "";
@@ -97,6 +141,7 @@ function annoncer(texte) {
 // ---------- Démarrage ----------
 function demarrer() {
   preparerLangues();
+  preparerThemes();
   if (!firebaseConfig.apiKey || firebaseConfig.apiKey.startsWith("COLLE")) { montrer("config"); return; }
   db = getFirestore(initializeApp(firebaseConfig));
 
@@ -181,6 +226,8 @@ function ouvrirListe() {
   montrer("liste");
   $("qui").textContent = t("vous", { prenom });
   $("lien").value = location.origin + location.pathname + "?liste=" + listeId;
+  majPartage();
+  surChangementDeLangue(majPartage);
   remplirChoix();
   if (abonnementsActifs) return;   // on ne s'abonne qu'une fois
   abonnementsActifs = true;
@@ -198,6 +245,8 @@ function ouvrirListe() {
     if (!snap.exists()) { setDoc(refListe, { titre: t("titreDefaut"), maj: Date.now() }); return; }
     if (document.activeElement !== $("titre")) $("titre").value = snap.data().titre;
     document.title = snap.data().titre + " – " + t("marque");
+    titreActuel = snap.data().titre;
+    majPartage();
     memoriser(listeId, snap.data().titre);   // garde le nom à jour dans « Mes listes »
   });
   // Liste tout juste créée : on propose directement de la nommer
@@ -374,6 +423,7 @@ function ouvrirListe() {
     await addDoc(refArticles, { nom, qte, fait: false, par: prenom, date: Date.now() });
     await noter("ajout", avecQte(nom, qte));
     annoncer(t("annonceAjout", { nom: avecQte(nom, qte) }));
+    pop(t("popAjout", { nom: avecQte(nom, qte) }));
   });
 
   // Activité (30 dernières lignes)
@@ -394,7 +444,31 @@ function ouvrirListe() {
 }
 
 $("copier").addEventListener("click", async () => {
-  try { await navigator.clipboard.writeText($("lien").value); annoncer(t("lienCopie")); }
+  try { await navigator.clipboard.writeText($("lien").value); annoncer(t("lienCopie")); pop(t("lienCopie")); }
+  catch (e) { $("lien").select(); annoncer(t("lienASelectionner")); }
+});
+
+// ---------- Partage : WhatsApp, X, e-mail, Instagram ----------
+let titreActuel = "";
+function messagePartage() { return t("messagePartage", { titre: titreActuel || t("titreDefaut") }); }
+function majPartage() {
+  const lien = $("lien").value;
+  const texte = messagePartage();
+  $("p-whatsapp").href = "https://wa.me/?text=" + encodeURIComponent(texte + " " + lien);
+  $("p-x").href = "https://x.com/intent/post?text=" + encodeURIComponent(texte) + "&url=" + encodeURIComponent(lien);
+  $("p-mail").href = "mailto:?subject=" + encodeURIComponent(titreActuel || t("titreDefaut"))
+    + "&body=" + encodeURIComponent(texte + "\n\n" + lien);
+}
+// Instagram n'a pas de lien de partage pour les sites web.
+// Sur téléphone, on ouvre le menu de partage du téléphone (Instagram y apparaît).
+// Sinon, on copie le lien pour le coller dans un message Instagram.
+$("p-instagram").addEventListener("click", async () => {
+  const lien = $("lien").value;
+  if (navigator.share) {
+    try { await navigator.share({ title: titreActuel, text: messagePartage(), url: lien }); return; }
+    catch (e) { if (e.name === "AbortError") return; }
+  }
+  try { await navigator.clipboard.writeText(lien); pop(t("instaCopie")); annoncer(t("instaCopie")); }
   catch (e) { $("lien").select(); annoncer(t("lienASelectionner")); }
 });
 

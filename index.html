@@ -4,21 +4,29 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Liste de courses partagée</title>
-  <meta name="theme-color" content="#2f5d3a">
+  <meta name="theme-color" content="#6b2bd9">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="liste.css?v=4">
-  <script type="module" src="liste.js?v=4"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="liste.css?v=5">
+  <script>
+    // Applique le thème mémorisé tout de suite, pour éviter un flash de couleurs au chargement
+    try { document.documentElement.dataset.theme = localStorage.getItem("theme") || "fun"; } catch (e) {}
+  </script>
+  <script type="module" src="liste.js?v=5"></script>
 </head>
 <body>
   <a class="skip" href="#contenu" data-t="evitement">Aller au contenu</a>
   <header class="entete">
-    <p class="marque" data-t="marque">Courses</p>
+    <p class="marque"><span aria-hidden="true">🛒</span> <span data-t="marque">Courses</span></p>
     <div class="entete-droite">
       <p id="qui" class="qui"></p>
       <label for="langue" class="sr-only" data-t="langue">Langue</label>
       <select id="langue" class="langue"></select>
+      <button type="button" id="theme" class="theme-btn"></button>
     </div>
   </header>
 
@@ -84,6 +92,13 @@
 
       <h2 data-t="partager">Partager</h2>
       <div class="bloc">
+        <p class="petit" data-t="partagerAide">Envoie la liste à ta famille ou tes amis :</p>
+        <div class="partage">
+          <a id="p-whatsapp" class="p-btn p-whatsapp" target="_blank" rel="noopener"><span aria-hidden="true">💬</span> WhatsApp</a>
+          <button type="button" id="p-instagram" class="p-btn p-instagram"><span aria-hidden="true">📸</span> Instagram</button>
+          <a id="p-x" class="p-btn p-x" target="_blank" rel="noopener"><span aria-hidden="true">𝕏</span><span class="sr-only">X</span></a>
+          <a id="p-mail" class="p-btn p-mail"><span aria-hidden="true">✉️</span> <span data-t="email">E-mail</span></a>
+        </div>
         <label for="lien" data-t="lien">Lien de la liste</label>
         <input id="lien" type="text" readonly>
         <button type="button" id="copier" class="btn secondaire" data-t="copier">Copier le lien</button>
@@ -94,6 +109,10 @@
     </section>
   </main>
 
+  <div id="pop" class="pop" aria-hidden="true" hidden>
+    <span class="pop-rond">✓</span>
+    <span id="pop-texte" class="pop-texte"></span>
+  </div>
   <p id="annonce" class="sr-only" role="status" aria-live="polite"></p>
 </body>
 </html>
