@@ -383,6 +383,16 @@ body.magasin #magasin { background: var(--violet); color: #fff; box-shadow: 0 4p
 .recette-zone summary h2::after { display: none; }   /* pas de soulignement coloré dans ce bloc */
 .form-recette { display: grid; grid-template-columns: auto 1fr; gap: 0.5rem; align-items: center; }
 .form-recette input[type="text"] { grid-column: 1 / -1; }
+/* Propositions de plats sous le champ (autocomplétion) */
+.suggestions-plats { grid-column: 1 / -1; margin: -0.3rem 0 0; padding: 0.3rem; list-style: none; max-height: 19rem; overflow-y: auto;
+  background: var(--champ); border: 2px solid var(--bord-champ); border-radius: 0.9rem; box-shadow: 0 6px 16px var(--ombre); }
+.suggestions-plats[hidden] { display: none; }
+.suggestions-plats li { display: flex; align-items: center; gap: 0.6rem; min-height: 2.6rem; padding: 0.35rem 0.6rem;
+  border-radius: 0.6rem; cursor: pointer; }
+.suggestions-plats li:hover, .suggestions-plats li[aria-selected="true"] { background: var(--carte-faite); }
+.suggestions-plats li.recent { color: var(--doux); }
+.suggestions-plats strong { color: var(--rose); }
+.plat-emoji { font-size: 1.25rem; width: 1.6rem; text-align: center; flex: none; }
 .form-recette .btn:disabled { opacity: 0.7; cursor: progress; }
 .recette-message { padding: 0.6rem 0.9rem; font-weight: 600; background: var(--champ); border-left: 0.35rem solid var(--jaune); border-radius: 0.6rem; }
 .recette-message[hidden], .fiche[hidden] { display: none; }

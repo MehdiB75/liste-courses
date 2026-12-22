@@ -11,12 +11,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700&display=swap">
-  <link rel="stylesheet" href="liste.css?v=10">
+  <link rel="stylesheet" href="liste.css?v=12">
   <script>
     // Applique le thème mémorisé tout de suite, pour éviter un flash de couleurs au chargement
     try { document.documentElement.dataset.theme = localStorage.getItem("theme") || "fun"; } catch (e) {}
   </script>
-  <script type="module" src="liste.js?v=10"></script>
+  <script type="module" src="liste.js?v=12"></script>
 </head>
 <body>
   <a class="skip" href="#contenu" data-t="evitement">Aller au contenu</a>
@@ -97,7 +97,9 @@
         <p class="petit" data-t="recetteAide">Tape un plat : l’assistant te donne la recette et prépare la liste de courses.</p>
         <form id="form-recette" class="form-recette">
           <label for="recette-plat" class="sr-only" data-t="recettePlat">Plat</label>
-          <input id="recette-plat" type="text" maxlength="120" placeholder="ex. gratin dauphinois" data-t-placeholder="recettePlaceholder" autocomplete="off" required>
+          <input id="recette-plat" type="text" maxlength="120" placeholder="ex. gratin dauphinois" data-t-placeholder="recettePlaceholder" autocomplete="off" required
+            role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="recette-suggestions">
+          <ul id="recette-suggestions" class="suggestions-plats" role="listbox" hidden></ul>
           <label class="qte-zone" for="recette-personnes"><span data-t="recettePersonnes">Personnes</span>
             <select id="recette-personnes" class="qte"></select>
           </label>

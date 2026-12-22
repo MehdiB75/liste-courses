@@ -2,12 +2,12 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/fireba
 import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, waitForPendingWrites,
   doc, collection, setDoc, updateDoc, addDoc, deleteDoc, onSnapshot, query, orderBy, limit }
   from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { firebaseConfig } from "./firebase-config.js?v=10";
-import { LANGUES, langue, changerLangue, t, appliquerTextes } from "./langues.js?v=10";
-import { RAYONS, classer, ordreRayon, emojiRayon } from "./catalogue.js?v=10";
-import { activerGlisser } from "./glisser.js?v=10";
-import { changerModeMagasin, modeMagasinActif, modeMagasinMemorise } from "./magasin.js?v=10";
-import { preparerRecettes } from "./recette.js?v=10";
+import { firebaseConfig } from "./firebase-config.js?v=12";
+import { LANGUES, langue, changerLangue, t, appliquerTextes } from "./langues.js?v=12";
+import { RAYONS, classer, ordreRayon, emojiRayon } from "./catalogue.js?v=12";
+import { activerGlisser } from "./glisser.js?v=12";
+import { changerModeMagasin, modeMagasinActif, modeMagasinMemorise } from "./magasin.js?v=12";
+import { preparerRecettes } from "./recette.js?v=12";
 
 const $ = (id) => document.getElementById(id);
 const SECTIONS = ["config", "accueil", "prenom-zone", "liste"];

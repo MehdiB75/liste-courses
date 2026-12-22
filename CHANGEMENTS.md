@@ -1,3 +1,39 @@
+# Version 12 : autocomplétion des recettes
+
+## Ce qui change pour l'utilisateur
+- Dans **🍳 Une recette ?**, dès la première lettre, l'appli propose des plats :
+  « qu » → Quiche lorraine, Quiche aux champignons, Quiche au thon…
+- Un appui sur une proposition lance directement la recette.
+- Les derniers plats demandés reviennent en premier (🕘), même quand le champ est vide.
+- Un plat qui n'est pas proposé marche toujours : tape-le en entier et appuie sur « Voir la recette ».
+- Les propositions suivent la langue de l'appli (environ 100 à 200 plats par langue).
+
+## Comment c'est fait
+- `plats.js` : la liste des plats, une ligne par plat (« 🥧 Quiche lorraine »). Tu peux en ajouter.
+- `recette.js` : à chaque lettre, on compare ce qui est tapé (sans accents ni majuscules) à la liste :
+  d'abord les plats qui commencent par ces lettres, puis ceux dont un mot commence par elles
+  (« cham » → Quiche aux champignons). Rien ne part vers l'IA : c'est instantané, ça marche
+  hors ligne et ça n'use pas le quota gratuit.
+- Flèches du clavier, Entrée et Échap marchent aussi sur ordinateur.
+- `ia-config.js` contient déjà l'adresse de ton serveur.
+- Fichiers chargés avec `?v=12`.
+
+---
+
+# Version 11 : assistant recettes gratuit
+
+## Ce qui change
+- L'assistant recettes peut maintenant marcher **gratuitement**, sans hébergeur PHP :
+  un petit serveur chez Cloudflare Workers (gratuit) avec l'IA gratuite de Cloudflare.
+- Il est livré à part : **assistant-recettes-serveur.zip** (un seul fichier `worker.js` à coller dans le navigateur, rien à installer), avec son guide `LISEZMOI.md`.
+- Claude reste possible plus tard (payant) : un seul réglage, `FOURNISSEUR = "claude"`.
+- Si le quota gratuit du jour est atteint, l'appli le dit clairement.
+- Le dossier `api/` (PHP) est retiré de l'appli. Il reste dans la v10 si tu prends un jour un hébergeur PHP.
+- `ia-config.js` : c'est là que tu colleras l'adresse du serveur.
+- Fichiers chargés avec `?v=11`.
+
+---
+
 # Version 10 : assistant recettes (IA Claude)
 
 ## Ce qui change pour l'utilisateur
