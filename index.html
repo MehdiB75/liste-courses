@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700&display=swap">
-  <link rel="stylesheet" href="liste.css?v=25">
+  <link rel="stylesheet" href="liste.css?v=28">
   <script>
     // Applique le thème mémorisé tout de suite, pour éviter un flash de couleurs au chargement
     try { document.documentElement.dataset.theme = localStorage.getItem("theme") || "fun"; } catch (e) {}
@@ -22,14 +22,14 @@
     // Le navigateur peut proposer l'installation avant que nos modules soient chargés : on garde l'évènement
     window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); window.__invitationInstall = e; });
   </script>
-  <script type="module" src="liste.js?v=25"></script>
+  <script type="module" src="liste.js?v=28"></script>
 </head>
 <body>
   <a class="skip" href="#contenu" data-t="evitement">Aller au contenu</a>
   <header class="entete">
-    <p class="marque"><img class="logo-entete" src="logo-petit.svg" alt="" width="32" height="32"> <span data-t="marque">Listamigo</span></p>
+    <p class="marque"><a id="marque-lien" class="marque-lien" href="./"><img class="logo-entete" src="logo-petit.svg" alt="" width="32" height="32"> <span data-t="marque">Listamigo</span></a></p>
     <div class="entete-droite">
-      <button type="button" id="palette" class="palette-btn" data-t-aria="themesChoisir" aria-label="Changer de thème" aria-haspopup="dialog">🎨</button>
+      <button type="button" id="palette" class="palette-btn" data-t-aria="themesChoisir" aria-label="Changer de thème" aria-haspopup="dialog"><img src="palette.svg" alt="" width="30" height="30"></button>
       <button type="button" id="qui" class="qui" hidden></button>
     </div>
   </header>
@@ -114,8 +114,8 @@
       <!-- Haut de la liste : le titre, Partager, et le menu « ⋯ » pour le reste -->
       <div class="liste-haut">
         <label id="titre-label" for="titre" class="sr-only" data-t="titreLabel">Titre de la liste (modifiable)</label>
-        <input id="titre" class="titre" type="text" maxlength="60">
-        <button type="button" id="partager-btn" class="partager-btn" aria-haspopup="dialog"><span aria-hidden="true">📤</span> <span data-t="partager">Partager</span></button>
+        <textarea id="titre" class="titre" rows="1" maxlength="60" spellcheck="false" enterkeyhint="done"></textarea>
+        <button type="button" id="partager-btn" class="partager-btn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg><span class="partager-texte" data-t="partager">Partager</span></button>
         <div class="menu-zone">
           <button type="button" id="menu-btn" class="menu-btn" aria-haspopup="true" aria-expanded="false" aria-controls="menu-liste" data-t-aria="plusOptions" aria-label="Plus d’options">⋯</button>
           <div id="menu-liste" class="menu" hidden>

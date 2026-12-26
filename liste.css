@@ -700,3 +700,40 @@ body.magasin .pastille-qte { font-size: 1.3rem; }
 [data-theme="sombre"] .sup-attention, [data-theme="neon"] .sup-attention, [data-theme="disco"] .sup-attention { color: #ff8a80; }
 .danger-btn { background: #c62828 !important; color: #fff !important; width: 100%; margin: 0.4rem 0; }
 #feuille-supprimer .btn { width: 100%; margin-top: 0.5rem; }
+/* v26 : le titre de la liste passe à la ligne au lieu d'être coupé */
+.liste-haut { align-items: flex-start; }
+.liste-haut .titre { display: block; resize: none; overflow: hidden; min-height: 2.75rem; line-height: 1.25;
+  padding-block: 0.55rem; white-space: pre-wrap; overflow-wrap: anywhere; field-sizing: content; }
+.liste-haut .partager-btn, .liste-haut .menu-zone { margin-top: 0; }
+@media (max-width: 400px) {
+  .partager-texte { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .partager-btn { width: 2.75rem; padding: 0; justify-content: center; font-size: 1.2rem; }
+}
+/* v26 : logo + nom cliquables (retour à l'accueil) */
+.marque-lien { display: inline-flex; align-items: center; gap: inherit; color: inherit; text-decoration: none; border-radius: 0.6rem; }
+.marque-lien:focus-visible { outline: 3px solid #ffbf47; outline-offset: 3px; }
+/* v27 : bouton des thèmes = petite palette souriante, à la taille de l'avatar (zone d'appui de 44 px) */
+.palette-btn { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; margin: -0.4rem -0.2rem; padding: 0;
+  background: none; border: 0; border-radius: 50%; }
+.palette-btn img { width: 1.9rem; height: 1.9rem; display: block; transition: transform 0.15s; filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.25)); }
+.palette-btn:hover img, .palette-btn:active img { transform: scale(1.08) rotate(-8deg); }
+.palette-btn:focus-visible { outline: 3px solid #ffbf47; outline-offset: -2px; }
+/* v28 : sur téléphone, Partager = simple icône « share » ronde, comme le bouton ⋯ ; sur ordinateur, icône + texte */
+@media (max-width: 47.99rem) {
+  .liste-haut .partager-btn { width: 2.6rem; height: 2.6rem; min-height: 0; padding: 0; justify-content: center;
+    color: var(--texte); background: var(--carte); border: 2px solid var(--bord-champ); border-radius: 50%; box-shadow: none; }
+  .partager-texte { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+.partager-btn svg { flex: none; }
+/* v28 : tablette et ordinateur — colonne plus large, en-tête et barre du bas alignés sur le contenu */
+@media (min-width: 48rem) {
+  main { max-width: 46rem; padding-inline: 1.5rem; }
+  .entete { padding-inline: max(1.5rem, calc((100% - 46rem) / 2 + 1.5rem)); }
+  .barre-bas { padding-inline: max(1rem, calc((100% - 40rem) / 2)); }
+  .liste-haut .titre { font-size: 1.45rem; }
+  .feuille { margin: auto; border-radius: 1.4rem; }
+}
+@media (min-width: 64rem) {
+  main { max-width: 52rem; }
+  .entete { padding-inline: max(1.5rem, calc((100% - 52rem) / 2 + 1.5rem)); }
+}

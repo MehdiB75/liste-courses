@@ -5,16 +5,16 @@ import { getFirestore, initializeFirestore, persistentLocalCache, persistentMult
   arrayUnion, arrayRemove, deleteField }
   from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { firebaseConfig } from "./firebase-config.js?v=25";
-import { LANGUES, langue, changerLangue, t, appliquerTextes } from "./langues.js?v=25";
-import { RAYONS, classer, ordreRayon, emojiRayon } from "./catalogue.js?v=25";
-import { activerGlisser } from "./glisser.js?v=25";
-import { changerModeMagasin, modeMagasinActif, modeMagasinMemorise } from "./magasin.js?v=25";
-import { preparerRecettes } from "./recette.js?v=25";
-import { compter, retenirProvenance, chargerCloudflare, preparerStats } from "./stats.js?v=25";
-import { preparerRecompenses, coursesFinies, recetteUtilisee, verifierDefi, themesGagnes, profilPret } from "./recompenses.js?v=25";
-import { preparerInstallation } from "./installer.js?v=25";
-import { preparerConnexion, preparerCompte, changerPrenomCompte, avantChangementDeCompte, prenomGoogle } from "./compte.js?v=25";
+import { firebaseConfig } from "./firebase-config.js?v=28";
+import { LANGUES, langue, changerLangue, t, appliquerTextes } from "./langues.js?v=28";
+import { RAYONS, classer, ordreRayon, emojiRayon } from "./catalogue.js?v=28";
+import { activerGlisser } from "./glisser.js?v=28";
+import { changerModeMagasin, modeMagasinActif, modeMagasinMemorise } from "./magasin.js?v=28";
+import { preparerRecettes } from "./recette.js?v=28";
+import { compter, retenirProvenance, chargerCloudflare, preparerStats } from "./stats.js?v=28";
+import { preparerRecompenses, coursesFinies, recetteUtilisee, verifierDefi, themesGagnes, profilPret } from "./recompenses.js?v=28";
+import { preparerInstallation } from "./installer.js?v=28";
+import { preparerConnexion, preparerCompte, changerPrenomCompte, avantChangementDeCompte, prenomGoogle } from "./compte.js?v=28";
 
 const $ = (id) => document.getElementById(id);
 const SECTIONS = ["config", "connexion", "acces-refuse", "accueil", "prenom-zone", "liste", "recettes", "compte"];
@@ -62,6 +62,13 @@ function remplirChoix() {
     option.selected = l.id === listeId;
     return option;
   }));
+}
+// Hauteur du titre de la liste : autant de lignes que nécessaire
+function ajusterTitre() {
+  const champ = document.getElementById("titre");
+  if (!champ) return;
+  champ.style.height = "auto";
+  champ.style.height = champ.scrollHeight + "px";
 }
 function allerA(id) { location.href = id ? "?liste=" + id : location.pathname; }
 
@@ -764,7 +771,7 @@ function ouvrirListe() {
       updateDoc(refListe, { membres: arrayUnion(utilisateur.uid), ["noms." + utilisateur.uid]: prenom }).catch((e) => console.warn(e));
     }
     majAcces();
-    if (document.activeElement !== $("titre")) $("titre").value = snap.data().titre;
+    if (document.activeElement !== $("titre")) { $("titre").value = snap.data().titre; ajusterTitre(); }
     document.title = snap.data().titre + " – " + t("marque");
     titreActuel = snap.data().titre;
     majPartage();
@@ -796,6 +803,7 @@ function ouvrirListe() {
   if (parametres.get("nouvelle")) {
     history.replaceState(null, "", "?liste=" + listeId);
     $("titre").value = t("nouvelleListe");
+    ajusterTitre();
     $("titre").focus();
     $("titre").select();
   }
@@ -806,7 +814,14 @@ function ouvrirListe() {
     pop(t("popListeRenommee", { titre }), "liste");
     await Promise.all([updateDoc(refListe, { titre, maj: Date.now() }), noter("renommage", titre)]);
   });
-  $("titre").addEventListener("keydown", (e) => { if (e.key === "Enter") $("titre").blur(); });
+  // Le titre passe à la ligne s'il est long (au lieu d'être coupé) ; Entrée valide, pas de retour à la ligne
+  $("titre").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("titre").blur(); } });
+  $("titre").addEventListener("input", () => {
+    const champ = $("titre");
+    if (/[\r\n]/.test(champ.value)) champ.value = champ.value.replace(/[\r\n]+/g, " ");
+    ajusterTitre();
+  });
+  window.addEventListener("resize", ajusterTitre);
 
   // Articles (les lignes sont rangées par rayon, voir ranger())
   const lignes = new Map();
@@ -1203,6 +1218,15 @@ document.querySelectorAll("#barre button").forEach((b) => b.addEventListener("cl
     else montrer("liste");
   } else montrer(onglet);
 }));
+
+// Logo et nom « Listamigo » de l'en-tête : retour à l'accueil (mes listes)
+$("marque-lien").addEventListener("click", (e) => {
+  if ($("barre").hidden) return;   // pas encore dans l'appli (connexion, prénom) : simple rechargement
+  e.preventDefault();
+  if (document.querySelector("dialog[open]")) document.querySelectorAll("dialog[open]").forEach((d) => d.close());
+  montrerAccueil();
+  window.scrollTo(0, 0);
+});
 
 // ---------- Listes favorites ----------
 let favoris = [];

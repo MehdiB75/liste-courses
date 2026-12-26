@@ -1,3 +1,18 @@
+# Version 28 : écran de liste plus léger
+
+- Sur téléphone, le gros bouton « Partager » devient une **simple icône de partage**, ronde, à côté du bouton ⋯. Sur ordinateur, il garde son texte.
+- Nouveau bouton des thèmes : petite palette souriante (voir v27).
+
+# Version 27 : nouveau bouton des thèmes
+
+- Le bouton 🎨 devient une **petite palette souriante**, dans le style du logo, à la même taille que la pastille du profil. La zone d'appui reste assez grande pour le doigt.
+
+# Version 26 : titre de liste en entier
+
+- Le nom de la liste n'est plus coupé : s'il est long, il passe à la ligne.
+- Le logo et le nom « Listamigo » en haut ramènent à l'accueil (tes listes).
+- Sur les petits écrans (moins de 400 px), le bouton Partager devient une simple icône 📤 pour laisser de la place au nom.
+
 # Version 25 : supprimer une liste
 
 - **🗑️ Supprimer la liste** : dans le menu ⋯ de la liste, et à côté de chaque liste sur l'accueil.
