@@ -46,6 +46,24 @@
   --ombre: rgb(0 0 0 / 0.35);
   color-scheme: dark;
 }
+[data-theme="ocean"] {
+  --fond: #eaf6fb; --texte: #0d2b3e; --doux: #4b6b7f;
+  --violet: #0b6e99; --rose: #e8553f; --rose-fonce: #b83a27;
+  --menthe: #1fa58f; --jaune: #ffd166; --ciel: #38b6ff; --ligne: #cfe5ef;
+  --carte: #fff; --champ: #fff; --bord-champ: #a9d2e4; --carte-faite: #e3f7f2;
+  --deco1: #d3eefa; --deco2: #ffe5df;
+  --entete: linear-gradient(120deg, #0b6e99, #1fa58f);
+  --grand-btn: linear-gradient(135deg, #e8553f, #f08a3c);
+}
+[data-theme="bonbon"] {
+  --fond: #fff0f7; --texte: #4a1036; --doux: #85486d;
+  --violet: #b8157f; --rose: #e0307f; --rose-fonce: #a81d5e;
+  --menthe: #1fa898; --jaune: #ffd23f; --ciel: #7ab8f0; --ligne: #f7cfe3;
+  --carte: #fff; --champ: #fff; --bord-champ: #f0b0d0; --carte-faite: #e8fbf7;
+  --deco1: #ffd6ec; --deco2: #d9f4ff;
+  --entete: linear-gradient(120deg, #ff6fae, #9d7cff);
+  --grand-btn: linear-gradient(135deg, #e0307f, #ff7a4d);
+}
 [data-theme="disco"] {
   --fond: #1a0633; --texte: #fff; --doux: #d6c2ff;
   --violet: #ff7be5; --rose: #d1137a; --rose-fonce: #8c0a52;
@@ -96,12 +114,14 @@ ul { padding: 0; list-style: none; }
 @media (max-width: 30rem) {
   .qui, .theme-nom { display: none; }   /* sur téléphone : seulement l'icône du thème */
   .theme-btn { min-width: 2.75rem; font-size: 1.2rem; }
-  /* « Shopping List » tient sur une ligne même sur un petit téléphone */
+  /* « Listamigo » tient sur une ligne même sur un petit téléphone */
   .entete { gap: 0.5rem; padding-inline: 0.8rem; }
   .marque { font-size: 1.2rem; }
   .entete select.langue { padding-inline: 0.4rem; }
 }
-@media (max-width: 24rem) { .marque > span[aria-hidden] { display: none; } }
+.marque { display: flex; align-items: center; gap: 0.45rem; }
+.logo-entete { width: 2rem; height: 2rem; flex: none; border-radius: 0.5rem; box-shadow: 0 0 0 2px rgb(255 255 255 / 0.75); }
+@media (max-width: 24rem) { .logo-entete { width: 1.6rem; height: 1.6rem; } }
 .entete select.langue { color: var(--texte); background: var(--carte); width: auto; min-height: 2.5rem; padding: 0.3rem 0.6rem; font-size: 1rem; border: 0; border-radius: 999px; }
 
 /* ---------- Mise en page ---------- */
@@ -480,3 +500,24 @@ body.magasin.avec-barre main { padding-bottom: 3rem; }
   border-radius: 999px; cursor: pointer; }
 .btn-google:active { background: #f1f3f4; }
 .logo-google { width: 1.4rem; height: 1.4rem; flex: none; }
+.btn[hidden], .installer[hidden] { display: none; }
+
+/* v17 : « hidden » gagne toujours, même sur un élément qui a un display (ex. .bloc) */
+[hidden] { display: none !important; }
+
+/* v19 : bouton « Retirer les articles cochés » */
+.retirer-coches { display: block; width: 100%; margin: 0.4rem 0 0.8rem; }
+.retirer-coches.a-confirmer { background: #d93a3a; color: #fff; border-color: #d93a3a; }
+
+/* v21 : récompenses */
+.recompenses h3 { margin: 0.6rem 0 0; font-family: var(--titres); font-size: 1.1rem; }
+.badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.badge { display: grid; justify-items: center; gap: 0.15rem; padding: 0.6rem 0.4rem; text-align: center;
+  background: var(--champ); border: 2px dashed var(--bord-champ); border-radius: 1rem; opacity: 0.75; }
+.badge.gagne { opacity: 1; border-style: solid; border-color: var(--jaune); box-shadow: 0 4px 12px var(--ombre); }
+.badge-icone { font-size: 1.8rem; line-height: 1.2; }
+.badge:not(.gagne) .badge-icone { filter: grayscale(1); }
+.progres-texte { margin: 0; font-weight: 700; }
+.jauge { height: 0.6rem; background: var(--ligne); border-radius: 999px; overflow: hidden; }
+.jauge span { display: block; height: 100%; width: 0; background: var(--grand-btn); border-radius: inherit; transition: width 0.6s; }
+.retirer-coches.fin { background: var(--grand-btn); color: var(--sur-accent); border-color: transparent; font-weight: 700; }

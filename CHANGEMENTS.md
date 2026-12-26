@@ -1,3 +1,54 @@
+# Version 21 : les récompenses 🎁 (réservées aux comptes)
+
+- **Courses finies** : quand tous les articles sont cochés (au moins 3), le bouton devient « 🎉 Courses finies ! Vider la liste ». Ça compte pour les récompenses (une fois toutes les 3 heures par liste).
+- **5 badges** dans « Compte » : Premiers pas, Zéro oubli (liste de 10 articles ou plus), Chef du dimanche (courses à partir d'une recette), Esprit d'équipe (liste partagée finie), Roi du frigo (10 listes finies).
+- **Parrainage** : bouton « 📨 Inviter des amis ». 3 amis qui créent leur compte et finissent leur 1re liste = thème **Océan** 🌊. Les liens d'invitation aux listes comptent aussi.
+- **Défi de coloc** : 4 courses finies dans le mois sur une même liste partagée = thème **Bonbon** 🍬 pour tout le groupe.
+- Nouvelles règles Firestore (parrainages + compteur du défi protégé). **Recoller firestore.rules.**
+
+# Version 20 : le logo frigo
+
+- Nouveau logo (le frigo souriant) : icône de l'appli installée, onglet du navigateur, en-tête, page de présentation.
+- En tout petit (onglet, en-tête), une version simplifiée et plus lisible : frigo plus grand, sans poignées ni pieds.
+- Icône « adaptable » pour Android (elle reste entière quand le téléphone découpe l'icône en rond).
+- Pour changer de logo plus tard : il suffit de remplacer ces fichiers, en gardant les mêmes noms :
+  logo.svg, logo-petit.svg, icon-192.png, icon-512.png, icon-masquable-512.png, apple-touch-icon.png, favicon-32.png.
+
+# Version 19 : retirer d'un coup les articles cochés
+
+- Nouveau bouton **🗑️ Retirer les articles cochés (N)** en haut de la liste. Il n'apparaît que si au moins un article est coché.
+- Il faut appuyer deux fois : le 1er appui demande « Sûr ? », le 2e retire. Sans 2e appui, le bouton revient à la normale au bout de 4 secondes.
+- L'activité de la liste note qui a retiré quoi.
+
+# Version 18 : l'appli s'appelle « Listamigo »
+
+- Le nom « Listamigo » remplace « Shopping List » partout : en-tête, écran de connexion, onglet du navigateur, nom de l'appli installée, page de présentation, captures, dans les 4 langues.
+- Rien d'autre ne change : même adresse, mêmes listes, mêmes liens d'invitation, mêmes réglages.
+
+# Version 17 : revue complète
+
+- Corrigé : une fois connecté, la page « Mon compte » affichait encore « Crée ton compte gratuit ».
+- Corrigé : les listes favorites étaient refusées par la base (il manquait la règle). **Recoller firestore.rules.**
+- Corrigé : hors ligne, « Quitter cette liste » restait bloqué ; « Ajouter à la liste » depuis une recette revient tout de suite à la liste.
+- Nouveau : depuis une liste, appuyer encore sur l'onglet « Listes » ramène à l'accueil (toutes tes listes et tes favoris).
+- Nouveau : les thèmes Nature et Disco sont réservés aux comptes. En invité (ou pas connecté) : Fun et Sombre, avec un petit cadenas qui invite à créer un compte.
+- Corrigé : le bouton « Ajouter à « ma liste » » des recettes gardait la mauvaise langue après un changement de langue.
+
+# Version 16 : installer l'appli gratuitement
+
+- Bouton **📲 Installer l'appli** sur l'écran de connexion et dans « Compte ».
+  - Android et ordinateur (Chrome, Edge) : ouvre directement la fenêtre d'installation du navigateur.
+  - iPhone : explique comment faire (Partager > « Sur l'écran d'accueil »).
+  - Caché quand l'appli est déjà installée.
+- **Fenêtre d'installation plus jolie** sur Android : le manifest contient maintenant une description
+  et 3 captures d'écran (dossier `captures/`).
+- **Page de présentation** `presentation.html`, en 4 langues, à partager :
+  https://mehdib75.github.io/liste-courses/presentation.html
+- `installer.js` (nouveau) : la logique du bouton (évènement `beforeinstallprompt`).
+- Fichiers chargés avec `?v=16`.
+
+---
+
 # Version 15 : connexion avec Google
 
 - **Continuer avec Google** sur l'écran de connexion : un appui pour créer son compte ou se connecter.

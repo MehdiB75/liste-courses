@@ -3,10 +3,10 @@
 // L'appel à l'IA passe par le petit serveur Cloudflare (dossier assistant-recettes-serveur) :
 // aucune clé ni secret n'est dans ce fichier.
 
-import { ADRESSE_RECETTES } from "./ia-config.js?v=15";
-import { langue, t } from "./langues.js?v=15";
-import { classer, normaliser } from "./catalogue.js?v=15";
-import { PLATS } from "./plats.js?v=15";
+import { ADRESSE_RECETTES } from "./ia-config.js?v=21";
+import { langue, t } from "./langues.js?v=21";
+import { classer, normaliser } from "./catalogue.js?v=21";
+import { PLATS } from "./plats.js?v=21";
 
 const $ = (id) => document.getElementById(id);
 let recette = null;   // la dernière fiche reçue
@@ -217,6 +217,7 @@ export function preparerRecettes({ surNouvelleListe, surAjouterIci, jeton, estMe
     if (titre) $("recette-ajouter-ici").textContent = t("recetteAjouterA", { titre });
   };
   new MutationObserver(majAjouterIci).observe($("fiche"), { attributes: true, attributeFilter: ["hidden"] });
+  $("langue").addEventListener("change", () => setTimeout(majAjouterIci));   // après la traduction automatique du bouton
   const menu = $("recette-personnes");
   for (let n = 1; n <= 12; n++) menu.add(new Option(String(n), String(n), false, n === 4));
 

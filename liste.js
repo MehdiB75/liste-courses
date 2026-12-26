@@ -4,13 +4,15 @@ import { getFirestore, initializeFirestore, persistentLocalCache, persistentMult
   arrayUnion, arrayRemove, deleteField }
   from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { firebaseConfig } from "./firebase-config.js?v=15";
-import { LANGUES, langue, changerLangue, t, appliquerTextes } from "./langues.js?v=15";
-import { RAYONS, classer, ordreRayon, emojiRayon } from "./catalogue.js?v=15";
-import { activerGlisser } from "./glisser.js?v=15";
-import { changerModeMagasin, modeMagasinActif, modeMagasinMemorise } from "./magasin.js?v=15";
-import { preparerRecettes } from "./recette.js?v=15";
-import { preparerConnexion, preparerCompte, changerPrenomCompte, avantChangementDeCompte, prenomGoogle } from "./compte.js?v=15";
+import { firebaseConfig } from "./firebase-config.js?v=21";
+import { LANGUES, langue, changerLangue, t, appliquerTextes } from "./langues.js?v=21";
+import { RAYONS, classer, ordreRayon, emojiRayon } from "./catalogue.js?v=21";
+import { activerGlisser } from "./glisser.js?v=21";
+import { changerModeMagasin, modeMagasinActif, modeMagasinMemorise } from "./magasin.js?v=21";
+import { preparerRecettes } from "./recette.js?v=21";
+import { preparerRecompenses, coursesFinies, recetteUtilisee, verifierDefi, themesGagnes, profilPret } from "./recompenses.js?v=21";
+import { preparerInstallation } from "./installer.js?v=21";
+import { preparerConnexion, preparerCompte, changerPrenomCompte, avantChangementDeCompte, prenomGoogle } from "./compte.js?v=21";
 
 const $ = (id) => document.getElementById(id);
 const SECTIONS = ["config", "connexion", "acces-refuse", "accueil", "prenom-zone", "liste", "recettes", "compte"];
@@ -68,6 +70,8 @@ const LIMITE_INVITE = 2;  // listes qu'un invité peut créer
 let prenom = lire("prenom") || "";
 const parametres = new URLSearchParams(location.search);
 let listeId = parametres.get("liste") || "";
+// Lien de parrainage (« ?parrain=… ») : on le garde jusqu'à la création du compte (voir recompenses.js)
+if (/^[A-Za-z0-9]{6,128}$/.test(parametres.get("parrain") || "")) ecrire("parrain", parametres.get("parrain"));
 let abonnementsActifs = false;
 
 // ---------- Langue ----------
@@ -79,10 +83,27 @@ function surChangementDeLangue(fn) { aRafraichir.push(fn); }
 // Le bouton fait défiler les thèmes. Les couleurs de chaque thème sont dans liste.css.
 const THEMES = [
   { code: "fun", icone: "🎉", couleur: "#6b2bd9" },
-  { code: "nature", icone: "🌿", couleur: "#2f6b3a" },
+  { code: "nature", icone: "🌿", couleur: "#2f6b3a", membre: true },
   { code: "sombre", icone: "🌙", couleur: "#14121c" },
-  { code: "disco", icone: "🪩", couleur: "#1a0633" },
+  { code: "disco", icone: "🪩", couleur: "#1a0633", membre: true },
+  { code: "ocean", icone: "🌊", couleur: "#0b6e99", recompense: true },    // gagné par le parrainage
+  { code: "bonbon", icone: "🍬", couleur: "#ff7eb6", recompense: true },   // gagné par le défi de coloc
 ];
+// Les thèmes marqués « membre: true » sont un avantage du compte : invités et visiteurs ont Fun et Sombre.
+// Pour ajouter un thème : une ligne ici, ses couleurs dans liste.css, son nom (theme_xxx) dans langues.js.
+// Les thèmes « recompense: true » se gagnent (voir recompenses.js).
+const themesPermis = () => THEMES.filter((th) =>
+  th.recompense ? estMembre && themesGagnes().has(th.code) : estMembre || !th.membre);
+function verifierTheme() {
+  const th = themeActuel();
+  const enAttente = th.recompense && estMembre && !profilPret();   // mes thèmes gagnés ne sont pas encore chargés
+  if (!enAttente && !themesPermis().includes(th)) {
+    document.documentElement.dataset.theme = "fun";
+    ecrire("theme", "fun");
+  }
+  $("themes-reserves").hidden = estMembre;
+  afficherTheme();
+}
 function themeActuel() { return THEMES.find((th) => th.code === document.documentElement.dataset.theme) || THEMES[0]; }
 function afficherTheme() {
   const th = themeActuel();
@@ -98,7 +119,8 @@ function preparerThemes() {
   afficherTheme();
   surChangementDeLangue(afficherTheme);
   $("theme").addEventListener("click", () => {
-    const suivant = THEMES[(THEMES.indexOf(themeActuel()) + 1) % THEMES.length];
+    const permis = themesPermis();
+    const suivant = permis[(permis.indexOf(themeActuel()) + 1) % permis.length];
     document.documentElement.dataset.theme = suivant.code;
     ecrire("theme", suivant.code);
     afficherTheme();
@@ -271,6 +293,7 @@ document.querySelectorAll("details.depliable").forEach((bloc) => {
 function demarrer() {
   preparerLangues();
   preparerThemes();
+  preparerInstallation(t);
   popEnAttente();
   if (!firebaseConfig.apiKey || firebaseConfig.apiKey.startsWith("COLLE")) { montrer("config"); return; }
   // Hors ligne : Firestore garde une copie de la liste dans le téléphone (IndexedDB)
@@ -290,9 +313,10 @@ function demarrer() {
   onAuthStateChanged(auth, (user) => {
     if (!premiereFois) return;   // une connexion ou déconnexion recharge la page (voir compte.js)
     premiereFois = false;
-    if (!user) { preparerConnexion(auth); montrer("connexion"); return; }
+    if (!user) { verifierTheme(); preparerConnexion(auth); montrer("connexion"); return; }
     utilisateur = user;
     estMembre = !user.isAnonymous;
+    verifierTheme();
     // Première connexion avec Google : on garde le prénom (« Mehdi Benali » → « Mehdi ») dans le compte
     const viaGoogle = (user.providerData || []).some((f) => f.providerId === "google.com");
     if (viaGoogle && !lire("prenom-ok-" + user.uid)) {
@@ -318,6 +342,9 @@ async function entrer() {
   avantChangementDeCompte(noterPourTransfert);
   majPrenomAffiche();
   preparerRecettesV14();
+  preparerRecompenses({ db, utilisateur, estMembre, pop, surChangementDeLangue,
+    listeOuverte: () => (listeId && infosListe.membres ? infosListe : null),
+    surThemes: () => { verifierTheme(); } });
   abonnerFavoris();
   await migrerAnciennesListes();
   await appliquerTransfert();
@@ -459,9 +486,14 @@ $("choix-liste").addEventListener("change", () => {
 $("oublier").addEventListener("click", async () => {
   const restantes = mesListes().filter((l) => l.id !== listeId);
   const retiree = mesListes().find((l) => l.id === listeId);
+  // Hors ligne, l'écriture attend le réseau : on n'attend pas sa réponse (elle partira au retour du réseau)
+  const ecriture = updateDoc(doc(db, "listes", listeId), { membres: arrayRemove(utilisateur.uid), ["noms." + utilisateur.uid]: deleteField() });
   try {
-    await updateDoc(doc(db, "listes", listeId), { membres: arrayRemove(utilisateur.uid), ["noms." + utilisateur.uid]: deleteField() });
-  } catch (e) { console.error(e); erreur(expliquer(e)); return; }
+    if (navigator.onLine) await avecDelai(ecriture);
+    else ecriture.catch((e) => console.warn(e));
+  } catch (e) {
+    if (e.message !== "delai") { console.error(e); erreur(expliquer(e)); return; }
+  }
   sauverListes(restantes);
   popApresChargement("popQuitter", { titre: retiree ? retiree.titre : titreActuel }, "retrait");
   if (restantes.length) { ecrire("derniereListe", restantes[0].id); allerA(restantes[0].id); }
@@ -520,6 +552,7 @@ function ouvrirListe() {
     if (!snap.exists()) return;   // hors ligne, liste jamais ouverte ici : on attend le réseau
     const d = snap.data();
     infosListe = d;
+    verifierDefi(d);   // défi de coloc
     // Ancienne liste encore ouverte, pas encore rejointe : je m'ajoute comme participant
     if (!(d.membres || []).includes(utilisateur.uid) && d.ouverte !== false && !jeRejoins) {
       jeRejoins = true;
@@ -542,9 +575,9 @@ function ouvrirListe() {
 
   // Réserver une ancienne liste à ses participants (elle reçoit un code d'invitation)
   $("reserver").addEventListener("click", async () => {
+    pop(t("reservee"), "liste");
     await updateDoc(refListe, { ouverte: false, code: infosListe.code || nouveauCode(),
       proprietaire: infosListe.proprietaire || utilisateur.uid, maj: Date.now() });
-    pop(t("reservee"), "liste");
   });
 
   // ⭐ Enregistrer la liste (ses articles) comme favorite, pour la réutiliser plus tard
@@ -616,6 +649,44 @@ function ouvrirListe() {
     annoncer(t("annonceRetrait", { nom }));
     return Promise.all([deleteDoc(doc(refArticles, id)), noter("retrait", nom)]);
   }
+
+  // 🗑️ Retirer d'un coup tous les articles cochés (1er appui = demande de confirmation, 2e appui = on retire)
+  const coches = () => [...lignes.entries()].filter(([, li]) => li.donnees.fait);
+  let confirmation = null;   // minuteur pendant lequel le 2e appui confirme
+  // Tout est coché (au moins 3 articles) : ce sont des courses finies 🎉 (elles comptent pour les récompenses)
+  const coursesTerminees = () => lignes.size >= 3 && coches().length === lignes.size;
+  function majRetirerCoches() {
+    const n = coches().length;
+    const bouton = $("retirer-coches");
+    bouton.hidden = n === 0;
+    if (n === 0) { clearTimeout(confirmation); confirmation = null; }
+    const fin = coursesTerminees();
+    bouton.textContent = t(confirmation ? (fin ? "finirConfirmer" : "retirerCochesConfirmer") : (fin ? "finirCourses" : "retirerCoches"), { n });
+    bouton.classList.toggle("a-confirmer", Boolean(confirmation));
+    bouton.classList.toggle("fin", fin && !confirmation);
+  }
+  $("retirer-coches").addEventListener("click", () => {
+    const liste = coches();
+    if (!liste.length) return;
+    if (!confirmation) {
+      confirmation = setTimeout(() => { confirmation = null; majRetirerCoches(); }, 4000);
+      majRetirerCoches();
+      return;
+    }
+    clearTimeout(confirmation); confirmation = null;
+    const noms = liste.map(([, li]) => complet(li.donnees.nom, li.donnees.precision));
+    if (coursesTerminees()) {
+      pop(t("popFini"), "liste");
+      annoncer(t("popFini"));
+      coursesFinies(refListe, infosListe, liste.length);
+    } else {
+      pop(t("popRetraitCoches", { n: liste.length }), "retrait");
+      annoncer(t("popRetraitCoches", { n: liste.length }));
+    }
+    Promise.all([...liste.map(([id]) => deleteDoc(doc(refArticles, id))), noter("retrait", noms.join(", "))])
+      .catch((e) => { console.error(e); erreur(expliquer(e)); });
+    majRetirerCoches();
+  });
 
   function creerLigne(id, d) {
     const li = element("li", "ligne");
@@ -809,6 +880,7 @@ function ouvrirListe() {
     });
     for (const [code, g] of groupes) if (!parGroupe.has(code)) g.bloc.remove();
     $("vide").hidden = lignes.size > 0;
+    majRetirerCoches();
   }
 
   surChangementDeLangue(() => { lignes.forEach((li) => majLigne(li)); ranger(); });
@@ -843,11 +915,11 @@ function ouvrirListe() {
     retenir(articles.map((a) => a.nom));
     pop(t("popRecetteAjout", { n: articles.length }), "ajout");
     const maintenant = Date.now();
+    montrer("liste");   // tout de suite, même hors ligne (les ajouts partiront au retour du réseau)
     await Promise.all([
       ...articles.map((a, i) => addDoc(refArticles, { ...a, fait: false, par: prenom, date: maintenant + i })),
       noter("ajout", articles.map((a) => a.nom).join(", ")),
     ]);
-    montrer("liste");
   };
 
   // Menu de quantité du formulaire d'ajout
@@ -907,7 +979,8 @@ function majAcces() {
   const reservee = d.ouverte === false;
   $("reserver-zone").hidden = reservee;
   // Le lien contient le code secret seulement quand la liste est réservée
-  $("lien").value = location.origin + location.pathname + "?liste=" + listeId + (reservee && d.code ? "&invit=" + d.code : "");
+  $("lien").value = location.origin + location.pathname + "?liste=" + listeId + (reservee && d.code ? "&invit=" + d.code : "")
+    + (estMembre ? "&parrain=" + utilisateur.uid : "");   // un ami qui crée son compte depuis ce lien compte comme parrainé
   majPartage();
 }
 surChangementDeLangue(majAcces);
@@ -931,7 +1004,9 @@ $("refus-retour").addEventListener("click", () => { effacer("derniereListe"); al
 document.querySelectorAll("#barre button").forEach((b) => b.addEventListener("click", () => {
   const onglet = b.dataset.onglet;
   if (onglet === "listes") {
-    if (listeId && abonnementsActifs && $("acces-refuse").hidden) montrer("liste");
+    // Déjà sur la liste : un 2e appui ramène à l'accueil (toutes mes listes, favoris)
+    if (!$("liste").hidden) montrerAccueil();
+    else if (listeId && abonnementsActifs && $("acces-refuse").hidden) montrer("liste");
     else if (!$("acces-refuse").hidden || !listeId) montrerAccueil();
     else montrer("liste");
   } else montrer(onglet);
@@ -984,8 +1059,8 @@ surChangementDeLangue(afficherFavoris);
 const actionsListe = { ajouter: null };
 function preparerRecettesV14() {
   preparerRecettes({
-    surNouvelleListe: (titre, articles) => creerListeAvec(titre, articles, "popListeRecette"),
-    surAjouterIci: (articles) => actionsListe.ajouter && actionsListe.ajouter(articles),
+    surNouvelleListe: (titre, articles) => { recetteUtilisee(); return creerListeAvec(titre, articles, "popListeRecette"); },
+    surAjouterIci: (articles) => { recetteUtilisee(); return actionsListe.ajouter && actionsListe.ajouter(articles); },
     // Le serveur vérifie ce « jeton » pour être sûr que la demande vient d'un membre connecté
     jeton: () => utilisateur.getIdToken(),
     estMembre,

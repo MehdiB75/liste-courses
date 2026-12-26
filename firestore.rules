@@ -1,5 +1,5 @@
 rules_version = '2';
-// Règles de sécurité de Shopping List (à coller dans Firebase > Firestore Database > Règles).
+// Règles de sécurité de Listamigo (à coller dans Firebase > Firestore Database > Règles).
 //
 // Idée : chaque liste garde la liste de ses participants (« membres », des identifiants de compte).
 // - Seuls les participants peuvent lire et modifier une liste et ses articles.
@@ -15,6 +15,20 @@ service cloud.firestore {
     function estParticipant(d) { return connecte() && moi() in participants(d); }
     function estOuverte(d) { return d.get('ouverte', true) == true; }   // pas de champ = ancienne liste
     function aAcces(d) { return estParticipant(d) || (connecte() && estOuverte(d)); }
+    function membreCompte() { return connecte() && request.auth.token.firebase.sign_in_provider != 'anonymous'; }
+
+    // Défi de coloc : « courses finies » compte au plus une fois toutes les 3 heures par liste,
+    // avec l'heure du serveur, et le compteur du mois ne peut monter que de 1.
+    function finOk() {
+      let avant = resource.data;
+      let apres = request.resource.data;
+      let touche = apres.diff(avant).affectedKeys().hasAny(['finiesN', 'finiesMois', 'derniereFin']);
+      return !touche || (
+        apres.derniereFin == request.time
+        && (avant.get('derniereFin', null) == null || request.time > avant.derniereFin + duration.value(3, 'h'))
+        && apres.finiesMois == request.time.year() * 100 + request.time.month()
+        && apres.finiesN == (avant.get('finiesMois', 0) == apres.finiesMois ? avant.get('finiesN', 0) + 1 : 1));
+    }
 
     match /listes/{id} {
       // Lire une liste : participant, ou liste encore ouverte
@@ -34,6 +48,7 @@ service cloud.firestore {
         // 1) Un participant modifie le titre, réserve la liste, change le code, retire quelqu'un…
         //    mais ne peut pas voler la liste (le propriétaire ne change pas, sauf s'il n'y en avait pas)
         (estParticipant(resource.data)
+          && finOk()
           && (request.resource.data.get('proprietaire', null) == resource.data.get('proprietaire', null)
               || (resource.data.get('proprietaire', null) == null && request.resource.data.proprietaire == moi())))
         ||
@@ -52,6 +67,26 @@ service cloud.firestore {
       match /{sousCollection}/{docId} {
         allow read, write: if aAcces(get(/databases/$(database)/documents/listes/$(id)).data);
       }
+    }
+
+    // Parrainage : le document porte l'identifiant du filleul (la personne invitée).
+    // - Le filleul l'écrit une seule fois (avec un vrai compte), sans pouvoir se parrainer lui-même.
+    // - Ensuite il peut seulement passer « validee » à true (1re liste finie).
+    // - Le parrain peut lire les parrainages qui le concernent (pour compter ses amis).
+    match /parrainages/{filleul} {
+      allow read: if connecte() && (moi() == filleul || resource.data.parrain == moi());
+      allow create: if membreCompte() && moi() == filleul
+        && request.resource.data.keys().hasOnly(['parrain', 'validee', 'date'])
+        && request.resource.data.parrain is string && request.resource.data.parrain != filleul
+        && request.resource.data.validee == false;
+      allow update: if membreCompte() && moi() == filleul
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['validee'])
+        && request.resource.data.validee == true;
+    }
+
+    // Les données personnelles (listes favorites, compteurs et badges) : seulement leur propriétaire
+    match /utilisateurs/{uid}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
     }
   }
 }

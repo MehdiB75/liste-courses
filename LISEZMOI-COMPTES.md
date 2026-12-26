@@ -1,4 +1,4 @@
-# Shopping List v15 : mettre en place les comptes (15 minutes)
+# Listamigo : mettre en place les comptes (15 minutes)
 
 Fais les étapes **dans l'ordre**. L'important : activer les comptes dans Firebase AVANT
 d'envoyer les fichiers sur GitHub.
