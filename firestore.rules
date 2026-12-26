@@ -50,6 +50,10 @@ service cloud.firestore {
         //    mais ne peut pas voler la liste (le propriétaire ne change pas, sauf s'il n'y en avait pas)
         (estParticipant(resource.data)
           && finOk()
+          // le nom de la liste : seulement son créateur (ou n'importe quel participant si elle n'en a pas encore)
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['titre'])
+              || resource.data.get('proprietaire', null) == null
+              || resource.data.get('proprietaire', null) == moi())
           && (request.resource.data.get('proprietaire', null) == resource.data.get('proprietaire', null)
               || (resource.data.get('proprietaire', null) == null && request.resource.data.proprietaire == moi())))
         ||

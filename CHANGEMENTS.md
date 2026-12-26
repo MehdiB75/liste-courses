@@ -1,3 +1,12 @@
+# Version 29 : seul le créateur renomme la liste
+
+- Dans la liste, le nom est maintenant un **simple texte** : plus personne ne peut le modifier par erreur.
+- **Renommer** : bouton ✏️ à côté de la liste sur l'accueil, **seulement pour la personne qui l'a créée** (et, pour les anciennes listes sans créateur, leurs participants).
+- **Nouvelle liste** : on choisit son nom tout de suite, dans une petite fenêtre.
+- Bloqué aussi dans les règles Firestore : un participant ne peut pas changer le nom, même en trichant. **Recoller firestore.rules.**
+- Fenêtre des thèmes (et les autres fenêtres) : le titre et la croix ✕ **restent en haut** quand on fait défiler.
+- Thème Disco : son emoji (🪩) ne s'affichait pas sur certains ordinateurs, remplacé par 🕺.
+
 # Version 28 : écran de liste plus léger
 
 - Sur téléphone, le gros bouton « Partager » devient une **simple icône de partage**, ronde, à côté du bouton ⋯. Sur ordinateur, il garde son texte.

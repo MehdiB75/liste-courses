@@ -3,10 +3,10 @@
 // L'appel à l'IA passe par le petit serveur Cloudflare (dossier assistant-recettes-serveur) :
 // aucune clé ni secret n'est dans ce fichier.
 
-import { ADRESSE_RECETTES } from "./ia-config.js?v=28";
-import { langue, t } from "./langues.js?v=28";
-import { classer, normaliser } from "./catalogue.js?v=28";
-import { PLATS } from "./plats.js?v=28";
+import { ADRESSE_RECETTES } from "./ia-config.js?v=29";
+import { langue, t } from "./langues.js?v=29";
+import { classer, normaliser } from "./catalogue.js?v=29";
+import { PLATS } from "./plats.js?v=29";
 
 const $ = (id) => document.getElementById(id);
 let recette = null;   // la dernière fiche reçue

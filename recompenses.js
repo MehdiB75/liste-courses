@@ -7,7 +7,7 @@
 //  - listes/{id}                : finiesN / finiesMois / derniereFin, le compteur du défi de coloc
 import { doc, collection, setDoc, updateDoc, onSnapshot, query, where, arrayUnion, increment, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { t } from "./langues.js?v=28";
+import { t } from "./langues.js?v=29";
 
 const $ = (id) => document.getElementById(id);
 const TROIS_HEURES = 3 * 60 * 60 * 1000;   // une même liste ne compte qu'une fois toutes les 3 heures

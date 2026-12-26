@@ -4,7 +4,7 @@
 //   (aucun nom, aucun e-mail, aucun identifiant). Personne ne peut les lire depuis l'appli :
 //   seul le propriétaire du projet les voit dans la console Firebase.
 import { doc, setDoc, increment } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { JETON_CLOUDFLARE } from "./stats-config.js?v=28";
+import { JETON_CLOUDFLARE } from "./stats-config.js?v=29";
 
 const lire = (c) => { try { return localStorage.getItem(c); } catch (e) { return null; } };
 const ecrire = (c, v) => { try { localStorage.setItem(c, v); } catch (e) { /* rien */ } };

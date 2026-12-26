@@ -737,3 +737,11 @@ body.magasin .pastille-qte { font-size: 1.3rem; }
   main { max-width: 52rem; }
   .entete { padding-inline: max(1.5rem, calc((100% - 52rem) / 2 + 1.5rem)); }
 }
+/* v29 : le nom de la liste est un simple texte (renommer : depuis l'accueil, créateur seulement) */
+.liste-haut h1.titre { margin: 0; padding: 0.45rem 0.3rem; border: 0; background: none; line-height: 1.25; overflow-wrap: anywhere; min-height: 0; }
+.liste-haut h1.titre:hover { background: none; }
+.renommer-liste { margin-right: -0.4rem; }
+/* v29 : l'en-tête des fenêtres (titre + ✕) reste visible quand on fait défiler */
+.feuille { overflow-y: auto; overscroll-behavior: contain; }
+.feuille-tete { position: sticky; top: -1rem; z-index: 5; margin: -1rem -1.1rem 0.4rem; padding: 1rem 1.1rem 0.5rem;
+  background: var(--fond); border-radius: 1.4rem 1.4rem 0 0; }

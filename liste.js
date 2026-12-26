@@ -5,16 +5,16 @@ import { getFirestore, initializeFirestore, persistentLocalCache, persistentMult
   arrayUnion, arrayRemove, deleteField }
   from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { firebaseConfig } from "./firebase-config.js?v=28";
-import { LANGUES, langue, changerLangue, t, appliquerTextes } from "./langues.js?v=28";
-import { RAYONS, classer, ordreRayon, emojiRayon } from "./catalogue.js?v=28";
-import { activerGlisser } from "./glisser.js?v=28";
-import { changerModeMagasin, modeMagasinActif, modeMagasinMemorise } from "./magasin.js?v=28";
-import { preparerRecettes } from "./recette.js?v=28";
-import { compter, retenirProvenance, chargerCloudflare, preparerStats } from "./stats.js?v=28";
-import { preparerRecompenses, coursesFinies, recetteUtilisee, verifierDefi, themesGagnes, profilPret } from "./recompenses.js?v=28";
-import { preparerInstallation } from "./installer.js?v=28";
-import { preparerConnexion, preparerCompte, changerPrenomCompte, avantChangementDeCompte, prenomGoogle } from "./compte.js?v=28";
+import { firebaseConfig } from "./firebase-config.js?v=29";
+import { LANGUES, langue, changerLangue, t, appliquerTextes } from "./langues.js?v=29";
+import { RAYONS, classer, ordreRayon, emojiRayon } from "./catalogue.js?v=29";
+import { activerGlisser } from "./glisser.js?v=29";
+import { changerModeMagasin, modeMagasinActif, modeMagasinMemorise } from "./magasin.js?v=29";
+import { preparerRecettes } from "./recette.js?v=29";
+import { compter, retenirProvenance, chargerCloudflare, preparerStats } from "./stats.js?v=29";
+import { preparerRecompenses, coursesFinies, recetteUtilisee, verifierDefi, themesGagnes, profilPret } from "./recompenses.js?v=29";
+import { preparerInstallation } from "./installer.js?v=29";
+import { preparerConnexion, preparerCompte, changerPrenomCompte, avantChangementDeCompte, prenomGoogle } from "./compte.js?v=29";
 
 const $ = (id) => document.getElementById(id);
 const SECTIONS = ["config", "connexion", "acces-refuse", "accueil", "prenom-zone", "liste", "recettes", "compte"];
@@ -63,13 +63,6 @@ function remplirChoix() {
     return option;
   }));
 }
-// Hauteur du titre de la liste : autant de lignes que nécessaire
-function ajusterTitre() {
-  const champ = document.getElementById("titre");
-  if (!champ) return;
-  champ.style.height = "auto";
-  champ.style.height = champ.scrollHeight + "px";
-}
 function allerA(id) { location.href = id ? "?liste=" + id : location.pathname; }
 
 let db, auth;
@@ -101,7 +94,7 @@ const THEMES = [
   { code: "fun", icone: "🎉", couleur: "#6b2bd9" },
   { code: "sombre", icone: "🌙", couleur: "#14121c" },
   { code: "nature", icone: "🌿", couleur: "#2f6b3a", membre: true },
-  { code: "disco", icone: "🪩", couleur: "#1a0633", membre: true },
+  { code: "disco", icone: "🕺", couleur: "#1a0633", membre: true },
   { code: "barcelone", icone: "☀️", couleur: "#1f5fbf", membre: true },
   { code: "paris", icone: "🗼", couleur: "#0b1f4d", membre: true },
   { code: "cafe", icone: "☕", couleur: "#4b3226", membre: true },
@@ -506,7 +499,15 @@ function montrerAccueil() {
     suppr.textContent = "🗑️";
     suppr.setAttribute("aria-label", t("supprimerListe") + " : " + l.titre);
     suppr.addEventListener("click", () => ouvrirSuppression(l.id));
-    li.append(a, suppr);
+    if (peutRenommer(l)) {
+      const renommer = document.createElement("button");
+      renommer.type = "button";
+      renommer.className = "suppr-liste renommer-liste";
+      renommer.textContent = "✏️";
+      renommer.setAttribute("aria-label", t("renommerListe") + " : " + l.titre);
+      renommer.addEventListener("click", () => ouvrirNom({ id: l.id, titre: l.titre }));
+      li.append(a, renommer, suppr);
+    } else li.append(a, suppr);
     return li;
   }));
   montrer("accueil");
@@ -537,9 +538,47 @@ async function creerListeAvec(titre, articles = [], popCle = "popListeCreee") {
     erreur(expliquer(e));
   }
 }
-const creerListe = () => creerListeAvec(t("nouvelleListe"));
-$("creer").addEventListener("click", creerListe);
-$("nouvelle-liste").addEventListener("click", creerListe);
+// ---------- Nom d'une liste : choisi à la création, changé ensuite depuis l'accueil (créateur seulement) ----------
+let nomPour = null;   // null = nouvelle liste, sinon { id, titre } de la liste à renommer
+function ouvrirNom(liste = null) {
+  fermerMenu();
+  nomPour = liste;
+  $("t-nom").textContent = t(liste ? "nomTitreRenommer" : "nomTitreCreer");
+  $("nom-valider").textContent = t(liste ? "enregistrer" : "nomCreer");
+  $("nom-aide").hidden = !!liste;
+  $("champ-nom").value = liste ? liste.titre : "";
+  ouvrirFeuille("feuille-nom");
+  $("champ-nom").focus();
+  if (liste) $("champ-nom").select();
+}
+$("form-nom").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const titre = $("champ-nom").value.trim().replace(/\s+/g, " ").slice(0, 60);
+  if (!titre) return;
+  fermerFeuille("feuille-nom");
+  if (!nomPour) { creerListeAvec(titre); return; }
+  const { id, titre: ancien } = nomPour;
+  if (titre === ancien) return;
+  const refL = doc(db, "listes", id);
+  try {
+    const ecritures = Promise.all([
+      updateDoc(refL, { titre, maj: Date.now() }),
+      addDoc(collection(refL, "journal"), { action: "renommage", nom: titre, ancien, texte: t("j_renommage", { par: prenom, nom: titre, ancien }), par: prenom, date: Date.now() }),
+    ]);
+    if (navigator.onLine) await avecDelai(ecritures); else ecritures.catch((x) => console.warn(x));
+  } catch (x) {
+    if (x.message !== "delai") { console.error(x); erreur(expliquer(x)); return; }
+  }
+  const listes = mesListes();
+  const l = listes.find((x) => x.id === id);
+  if (l) { l.titre = titre; sauverListes(listes); remplirChoix(); }
+  pop(t("popListeRenommee", { titre }), "liste");
+  if (!$("accueil").hidden) montrerAccueil();
+});
+// Puis-je renommer cette liste ? Son créateur, ou un participant d'une ancienne liste sans créateur
+const peutRenommer = (l) => l.proprietaire === utilisateur.uid || !l.proprietaire;
+$("creer").addEventListener("click", () => ouvrirNom());
+$("nouvelle-liste").addEventListener("click", () => ouvrirNom());
 
 // Basculer d'une liste à l'autre
 $("choix-liste").addEventListener("change", () => {
@@ -771,7 +810,7 @@ function ouvrirListe() {
       updateDoc(refListe, { membres: arrayUnion(utilisateur.uid), ["noms." + utilisateur.uid]: prenom }).catch((e) => console.warn(e));
     }
     majAcces();
-    if (document.activeElement !== $("titre")) { $("titre").value = snap.data().titre; ajusterTitre(); }
+    $("titre").textContent = snap.data().titre;
     document.title = snap.data().titre + " – " + t("marque");
     titreActuel = snap.data().titre;
     majPartage();
@@ -795,33 +834,12 @@ function ouvrirListe() {
   // ⭐ Enregistrer la liste (ses articles) comme favorite, pour la réutiliser plus tard
   $("favori").addEventListener("click", async () => {
     const articles = [...lignes.values()].map((li) => ({ nom: li.donnees.nom, precision: li.donnees.precision || "", qte: li.donnees.qte || 1 }));
-    const titre = $("titre").value.trim() || t("titreDefaut");
+    const titre = titreActuel || t("titreDefaut");
     pop(t("popFavori", { titre }), "liste");
     await addDoc(collection(db, "utilisateurs", utilisateur.uid, "favoris"), { titre, articles, date: Date.now() });
   });
-  // Liste tout juste créée : on propose directement de la nommer
-  if (parametres.get("nouvelle")) {
-    history.replaceState(null, "", "?liste=" + listeId);
-    $("titre").value = t("nouvelleListe");
-    ajusterTitre();
-    $("titre").focus();
-    $("titre").select();
-  }
-  $("titre").addEventListener("change", async () => {
-    const titre = $("titre").value.trim();
-    if (!titre) return;
-    memoriser(listeId, titre);
-    pop(t("popListeRenommee", { titre }), "liste");
-    await Promise.all([updateDoc(refListe, { titre, maj: Date.now() }), noter("renommage", titre)]);
-  });
-  // Le titre passe à la ligne s'il est long (au lieu d'être coupé) ; Entrée valide, pas de retour à la ligne
-  $("titre").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("titre").blur(); } });
-  $("titre").addEventListener("input", () => {
-    const champ = $("titre");
-    if (/[\r\n]/.test(champ.value)) champ.value = champ.value.replace(/[\r\n]+/g, " ");
-    ajusterTitre();
-  });
-  window.addEventListener("resize", ajusterTitre);
+  // Liste tout juste créée (ancien lien) : on retire le paramètre
+  if (parametres.get("nouvelle")) history.replaceState(null, "", "?liste=" + listeId);
 
   // Articles (les lignes sont rangées par rayon, voir ranger())
   const lignes = new Map();

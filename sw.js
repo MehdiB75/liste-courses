@@ -3,8 +3,8 @@
 // - Firebase et les polices : d'abord la copie (ces fichiers ne changent jamais), sinon le réseau.
 // Les données de la liste, elles, sont gardées hors ligne par Firestore lui-même (voir liste.js).
 
-const CACHE = "courses-v28";
-const V = "?v=28";
+const CACHE = "courses-v29";
+const V = "?v=29";
 const FICHIERS = [
   "./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-masquable-512.png", "apple-touch-icon.png",
   "favicon-32.png", "logo.svg", "logo-petit.svg",

@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700&display=swap">
-  <link rel="stylesheet" href="liste.css?v=28">
+  <link rel="stylesheet" href="liste.css?v=29">
   <script>
     // Applique le thème mémorisé tout de suite, pour éviter un flash de couleurs au chargement
     try { document.documentElement.dataset.theme = localStorage.getItem("theme") || "fun"; } catch (e) {}
@@ -22,7 +22,7 @@
     // Le navigateur peut proposer l'installation avant que nos modules soient chargés : on garde l'évènement
     window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); window.__invitationInstall = e; });
   </script>
-  <script type="module" src="liste.js?v=28"></script>
+  <script type="module" src="liste.js?v=29"></script>
 </head>
 <body>
   <a class="skip" href="#contenu" data-t="evitement">Aller au contenu</a>
@@ -110,11 +110,10 @@
       </form>
     </section>
 
-    <section id="liste" hidden aria-labelledby="titre-label">
+    <section id="liste" hidden aria-labelledby="titre">
       <!-- Haut de la liste : le titre, Partager, et le menu « ⋯ » pour le reste -->
       <div class="liste-haut">
-        <label id="titre-label" for="titre" class="sr-only" data-t="titreLabel">Titre de la liste (modifiable)</label>
-        <textarea id="titre" class="titre" rows="1" maxlength="60" spellcheck="false" enterkeyhint="done"></textarea>
+        <h1 id="titre" class="titre"></h1>
         <button type="button" id="partager-btn" class="partager-btn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg><span class="partager-texte" data-t="partager">Partager</span></button>
         <div class="menu-zone">
           <button type="button" id="menu-btn" class="menu-btn" aria-haspopup="true" aria-expanded="false" aria-controls="menu-liste" data-t-aria="plusOptions" aria-label="Plus d’options">⋯</button>
@@ -316,6 +315,17 @@
         <button type="submit" class="btn" data-t="enregistrer">Enregistrer</button>
         <button type="button" id="fa-retirer" class="retirer" data-t="retirerArticle">🗑️ Retirer de la liste</button>
       </div>
+    </form>
+  </dialog>
+
+  <dialog id="feuille-nom" class="feuille" aria-labelledby="t-nom">
+    <form id="form-nom" class="bloc">
+      <div class="feuille-tete"><h2 id="t-nom" data-t="nomTitreCreer">📝 Nouvelle liste</h2>
+        <button type="button" class="fermer-feuille" data-t-aria="fermer" aria-label="Fermer">✕</button></div>
+      <label for="champ-nom" data-t="nomLabel">Nom de la liste</label>
+      <input id="champ-nom" type="text" maxlength="60" autocomplete="off" required enterkeyhint="done">
+      <p id="nom-aide" class="petit" data-t="nomAide">Seule la personne qui crée la liste pourra changer son nom, depuis l’accueil.</p>
+      <button type="submit" id="nom-valider" class="btn" data-t="nomCreer">Créer la liste</button>
     </form>
   </dialog>
 
