@@ -32,7 +32,8 @@ service cloud.firestore {
 
     match /listes/{id} {
       // Lire une liste : participant, ou liste encore ouverte
-      allow get: if aAcces(resource.data);
+      // (une liste qui n'existe plus peut être « lue » : l'appli peut alors dire qu'elle a été supprimée)
+      allow get: if resource == null || aAcces(resource.data);
       // « Mes listes » : seulement les listes dont je suis participant
       allow list: if connecte() && moi() in resource.data.membres;
 
@@ -82,6 +83,18 @@ service cloud.firestore {
       allow update: if membreCompte() && moi() == filleul
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['validee'])
         && request.resource.data.validee == true;
+    }
+
+    // Statistiques anonymes : un document par jour et par compteur (ex. stats/2026-12-26_visites = { n: 12 }).
+    // Des nombres seulement, aucun nom ni e-mail.
+    // - Personne ne peut les lire depuis l'appli : seul le propriétaire du projet les voit dans la console Firebase.
+    // - Un compteur ne peut que monter de 1 à la fois.
+    match /stats/{id} {
+      allow read, delete: if false;
+      allow create: if connecte() && id.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}_[a-z0-9_]{1,40}$')
+        && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == 1;
+      allow update: if connecte()
+        && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == resource.data.n + 1;
     }
 
     // Les données personnelles (listes favorites, compteurs et badges) : seulement leur propriétaire

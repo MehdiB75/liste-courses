@@ -7,7 +7,7 @@
 //  - listes/{id}                : finiesN / finiesMois / derniereFin, le compteur du défi de coloc
 import { doc, collection, setDoc, updateDoc, onSnapshot, query, where, arrayUnion, increment, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { t } from "./langues.js?v=21";
+import { t } from "./langues.js?v=25";
 
 const $ = (id) => document.getElementById(id);
 const TROIS_HEURES = 3 * 60 * 60 * 1000;   // une même liste ne compte qu'une fois toutes les 3 heures
@@ -27,6 +27,7 @@ export const BADGES = [
 export const moisActuel = () => { const d = new Date(); return d.getUTCFullYear() * 100 + d.getUTCMonth() + 1; };
 const enMs = (v) => (v && typeof v.toMillis === "function" ? v.toMillis() : Number(v) || 0);
 
+let compter = () => {};
 let db, utilisateur, estMembre = false, pop = () => {}, listeOuverte = () => null, surThemes = () => {};
 let profil = {}, profilCharge = false, amis = 0, parrainage = null;
 
@@ -46,6 +47,7 @@ function gagnerTheme(code) {
 // ---------- Mise en place (appelée une fois, après la connexion) ----------
 export function preparerRecompenses(options) {
   ({ db, utilisateur, estMembre, pop, listeOuverte, surThemes } = options);
+  compter = options.compter || compter;
   options.surChangementDeLangue(afficher);
   $("recomp-verrou").hidden = estMembre;
   $("recomp-contenu").hidden = !estMembre;
@@ -75,7 +77,8 @@ export function preparerRecompenses(options) {
     try { parrain = localStorage.getItem("parrain"); } catch (e) { /* rien */ }
     if (parrainage || !parrain || parrain === utilisateur.uid || !compteRecent()) return;
     setDoc(doc(db, "parrainages", utilisateur.uid), { parrain, validee: false, date: Date.now() })
-      .then(() => { try { localStorage.removeItem("parrain"); } catch (e) { /* rien */ } })
+      .then(() => {
+        compter("parrainages"); try { localStorage.removeItem("parrain"); } catch (e) { /* rien */ } })
       .catch((e) => console.warn(e));
   }, (e) => console.warn(e));
 }
@@ -104,6 +107,8 @@ export function coursesFinies(refListe, infos, nbArticles) {
   const mois = moisActuel();
   const n = infos.finiesMois === mois ? (infos.finiesN || 0) + 1 : 1;
   updateDoc(refListe, { finiesN: n, finiesMois: mois, derniereFin: serverTimestamp() }).catch((e) => console.warn(e));
+  compter("finies");
+  if (n === COURSES_POUR_BONBON) compter("defis_reussis");
   if (!estMembre) return;
   const ajout = { finies: increment(1) };
   if (nbArticles >= 10) ajout.grande = true;
@@ -117,6 +122,7 @@ export function coursesFinies(refListe, infos, nbArticles) {
 
 // … une recette sert à faire les courses
 export function recetteUtilisee() {
+  compter("recettes");
   if (estMembre) ajouterAuProfil({ recettes: increment(1) });
 }
 

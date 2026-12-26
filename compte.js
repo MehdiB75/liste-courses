@@ -9,7 +9,7 @@ import { signInWithEmailAndPassword, createUserWithEmailAndPassword, signInAnony
   updateProfile, sendPasswordResetEmail, linkWithCredential, EmailAuthProvider,
   GoogleAuthProvider, signInWithPopup, linkWithPopup, signInWithCredential }
   from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { t, langue } from "./langues.js?v=21";
+import { t, langue } from "./langues.js?v=25";
 
 const $ = (id) => document.getElementById(id);
 

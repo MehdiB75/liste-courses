@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Listamigo – Confidentialité</title>
+  <meta name="theme-color" content="#6b2bd9">
+  <link rel="icon" href="logo-petit.svg" type="image/svg+xml">
+  <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+  <style>
+    :root { --violet: #6b2bd9; --rose: #e2196f; --texte: #2a1846; --doux: #5f4f78; --fond: #fff6e5; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 1rem/1.6 "Nunito", system-ui, sans-serif; color: var(--texte); background: var(--fond); }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.8rem 1rem;
+      color: #fff; background: linear-gradient(120deg, var(--violet), var(--rose)); }
+    header a { display: flex; align-items: center; gap: 0.5rem; color: #fff; font-weight: 700; font-size: 1.2rem; text-decoration: none; }
+    header img { width: 2rem; height: 2rem; border-radius: 0.5rem; }
+    select { font: inherit; padding: 0.3rem 0.5rem; border: 0; border-radius: 999px; }
+    main { max-width: 46rem; margin: 0 auto; padding: 1rem 1.2rem 3rem; }
+    h1 { color: var(--violet); line-height: 1.2; }
+    h2 { margin-top: 1.8rem; font-size: 1.2rem; color: var(--violet); }
+    .maj { color: var(--doux); }
+    a { color: var(--violet); }
+    article[hidden] { display: none; }
+    .encadre { padding: 0.8rem 1rem; background: #fff; border-left: 4px solid var(--rose); border-radius: 0.6rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="./"><img src="logo-petit.svg" alt="" width="32" height="32"> Listamigo</a>
+    <select id="langue" aria-label="Langue / Language / Idioma / Idioma">
+      <option value="fr">Français</option><option value="en">English</option><option value="es">Español</option><option value="ca">Català</option>
+    </select>
+  </header>
+  <main>
+    <!-- ========== FRANÇAIS ========== -->
+    <article lang="fr">
+      <h1>Confidentialité</h1>
+      <p class="maj">Dernière mise à jour : 26 décembre 2026</p>
+      <p class="encadre">En bref : Listamigo garde seulement ce qu'il faut pour que tes listes marchent et soient partagées. Rien n'est vendu, il n'y a pas de publicité, et tu peux demander la suppression de ton compte à tout moment.</p>
+
+      <h2>Qui est responsable ?</h2>
+      <p>Listamigo est un projet indépendant. Pour toute question : <a href="mailto:listamigo.app@gmail.com">listamigo.app@gmail.com</a>.</p>
+
+      <h2>Ce que l'appli garde</h2>
+      <ul>
+        <li><strong>Ton compte</strong> (si tu en crées un) : ton adresse e-mail, ton prénom et, avec Google, le nom de ton profil Google. Ton mot de passe est géré par Google Firebase : personne ne peut le lire, pas même nous.</li>
+        <li><strong>En mode invité</strong> : seulement un identifiant anonyme, sans e-mail.</li>
+        <li><strong>Tes listes</strong> : leur titre, les articles, qui les a ajoutés (le prénom), l'historique de la liste et les participants.</li>
+        <li><strong>Tes favoris et tes récompenses</strong> : listes favorites, badges, thèmes gagnés, et qui t'a invité (parrainage).</li>
+      </ul>
+
+      <h2>Les statistiques</h2>
+      <ul>
+        <li><strong>Compteurs anonymes</strong> : chaque jour, des nombres (visites, listes finies, recettes utilisées, installations, provenance comme « TikTok »). Ils ne contiennent ni nom, ni e-mail, ni identifiant.</li>
+        <li><strong>Cloudflare Web Analytics</strong> : nombre de visites, pays et type d'appareil, <strong>sans cookies</strong> et sans suivi individuel.</li>
+      </ul>
+
+      <h2>Les recettes IA</h2>
+      <p>Quand tu demandes une recette, le nom du plat, le nombre de personnes et ta langue sont envoyés à notre petit serveur chez Cloudflare, avec une preuve que tu es connecté. La recette est créée par l'IA de Cloudflare (Workers AI). Ta demande n'est pas gardée.</p>
+
+      <h2>Sur ton téléphone</h2>
+      <p>Pour aller plus vite, l'appli garde dans ton téléphone ta langue, ton thème, ton prénom, tes derniers articles et ta dernière liste. Ces informations ne quittent pas ton téléphone.</p>
+
+      <h2>Où sont les données ?</h2>
+      <p>Le site est hébergé par GitHub Pages. Les comptes et les listes sont chez Google Firebase. Les recettes et les statistiques de visite passent par Cloudflare. Ces entreprises peuvent traiter les données hors de l'Union européenne (notamment aux États-Unis), avec les garanties prévues par le RGPD.</p>
+
+      <h2>Pourquoi ?</h2>
+      <p>Pour faire fonctionner l'appli que tu utilises (tes listes, le partage, les recettes), et pour la statistique anonyme qui nous aide à l'améliorer. Nous ne vendons pas tes données et ne t'envoyons pas de publicité par e-mail. Si un jour l'appli affiche de la publicité, cette page sera mise à jour et ton accord sera demandé si la loi l'exige.</p>
+
+      <h2>Combien de temps ?</h2>
+      <p>Tant que ton compte existe. Quand tu demandes sa suppression, ton compte, tes favoris et tes récompenses sont effacés sous 30 jours. Tu es aussi retiré des listes partagées ; les listes restent pour les autres participants.</p>
+
+      <h2>Tes droits</h2>
+      <p>Tu peux demander à voir, corriger, recevoir ou supprimer tes données, ou t'opposer à leur utilisation. Écris à <a href="mailto:listamigo.app@gmail.com">listamigo.app@gmail.com</a>. Tu peux aussi contacter l'autorité de protection des données de ton pays (la CNIL en France, l'AEPD en Espagne).</p>
+
+      <h2 id="supprimer">Supprimer ton compte</h2>
+      <p>Envoie un e-mail à <a href="mailto:listamigo.app@gmail.com?subject=Supprimer%20mon%20compte%20Listamigo">listamigo.app@gmail.com</a> <strong>depuis l'adresse de ton compte</strong>, avec pour objet « Supprimer mon compte ». Nous te confirmons la suppression sous 30 jours.</p>
+      <p><a href="./">← Retour à l'appli</a></p>
+    </article>
+
+    <!-- ========== ENGLISH ========== -->
+    <article lang="en" hidden>
+      <h1>Privacy</h1>
+      <p class="maj">Last updated: 26 December 2026</p>
+      <p class="encadre">In short: Listamigo only keeps what it needs for your lists to work and be shared. Nothing is sold, there are no ads, and you can ask for your account to be deleted at any time.</p>
+      <h2>Who is responsible?</h2>
+      <p>Listamigo is an independent project. Any question: <a href="mailto:listamigo.app@gmail.com">listamigo.app@gmail.com</a>.</p>
+      <h2>What the app keeps</h2>
+      <ul>
+        <li><strong>Your account</strong> (if you create one): your email address, your first name and, with Google, your Google profile name. Your password is handled by Google Firebase: nobody can read it, not even us.</li>
+        <li><strong>In guest mode</strong>: only an anonymous identifier, no email.</li>
+        <li><strong>Your lists</strong>: their title, the items, who added them (first name), the list history and the participants.</li>
+        <li><strong>Your favourites and rewards</strong>: favourite lists, badges, themes won, and who invited you (referral).</li>
+      </ul>
+      <h2>Statistics</h2>
+      <ul>
+        <li><strong>Anonymous counters</strong>: numbers per day (visits, finished lists, recipes used, installs, source such as “TikTok”). They contain no name, email or identifier.</li>
+        <li><strong>Cloudflare Web Analytics</strong>: number of visits, country and device type, <strong>without cookies</strong> and without individual tracking.</li>
+      </ul>
+      <h2>AI recipes</h2>
+      <p>When you ask for a recipe, the dish name, the number of people and your language are sent to our small server at Cloudflare, with proof that you are signed in. The recipe is created by Cloudflare's AI (Workers AI). Your request is not kept.</p>
+      <h2>On your phone</h2>
+      <p>To be faster, the app keeps your language, theme, first name, recent items and last list on your phone. This information does not leave your phone.</p>
+      <h2>Where is the data?</h2>
+      <p>The site is hosted by GitHub Pages. Accounts and lists are stored with Google Firebase. Recipes and visit statistics go through Cloudflare. These companies may process data outside the European Union (notably in the United States), with the safeguards provided by the GDPR.</p>
+      <h2>Why?</h2>
+      <p>To run the app you use (your lists, sharing, recipes), and for anonymous statistics that help us improve it. We do not sell your data and do not send you advertising emails. If the app ever shows ads, this page will be updated and your consent will be asked where the law requires it.</p>
+      <h2>For how long?</h2>
+      <p>As long as your account exists. When you ask for deletion, your account, favourites and rewards are erased within 30 days. You are also removed from shared lists; the lists stay for the other participants.</p>
+      <h2>Your rights</h2>
+      <p>You can ask to see, correct, receive or delete your data, or object to its use. Write to <a href="mailto:listamigo.app@gmail.com">listamigo.app@gmail.com</a>. You can also contact your country's data protection authority (CNIL in France, AEPD in Spain).</p>
+      <h2>Delete your account</h2>
+      <p>Send an email to <a href="mailto:listamigo.app@gmail.com?subject=Delete%20my%20Listamigo%20account">listamigo.app@gmail.com</a> <strong>from your account's address</strong>, with the subject “Delete my account”. We confirm the deletion within 30 days.</p>
+      <p><a href="./">← Back to the app</a></p>
+    </article>
+
+    <!-- ========== ESPAÑOL ========== -->
+    <article lang="es" hidden>
+      <h1>Privacidad</h1>
+      <p class="maj">Última actualización: 26 de diciembre de 2026</p>
+      <p class="encadre">En resumen: Listamigo solo guarda lo necesario para que tus listas funcionen y se compartan. No se vende nada, no hay publicidad y puedes pedir que se borre tu cuenta en cualquier momento.</p>
+      <h2>¿Quién es el responsable?</h2>
+      <p>Listamigo es un proyecto independiente. Cualquier pregunta: <a href="mailto:listamigo.app@gmail.com">listamigo.app@gmail.com</a>.</p>
+      <h2>Qué guarda la aplicación</h2>
+      <ul>
+        <li><strong>Tu cuenta</strong> (si creas una): tu correo electrónico, tu nombre y, con Google, el nombre de tu perfil de Google. Tu contraseña la gestiona Google Firebase: nadie puede leerla, ni siquiera nosotros.</li>
+        <li><strong>En modo invitado</strong>: solo un identificador anónimo, sin correo.</li>
+        <li><strong>Tus listas</strong>: su título, los artículos, quién los añadió (el nombre), el historial de la lista y los participantes.</li>
+        <li><strong>Tus favoritas y recompensas</strong>: listas favoritas, insignias, temas ganados y quién te invitó (padrinazgo).</li>
+      </ul>
+      <h2>Estadísticas</h2>
+      <ul>
+        <li><strong>Contadores anónimos</strong>: números por día (visitas, listas terminadas, recetas usadas, instalaciones, procedencia como «TikTok»). No contienen nombre, correo ni identificador.</li>
+        <li><strong>Cloudflare Web Analytics</strong>: número de visitas, país y tipo de dispositivo, <strong>sin cookies</strong> y sin seguimiento individual.</li>
+      </ul>
+      <h2>Recetas con IA</h2>
+      <p>Cuando pides una receta, el nombre del plato, el número de personas y tu idioma se envían a nuestro pequeño servidor en Cloudflare, con una prueba de que has iniciado sesión. La receta la crea la IA de Cloudflare (Workers AI). Tu petición no se guarda.</p>
+      <h2>En tu teléfono</h2>
+      <p>Para ir más rápido, la aplicación guarda en tu teléfono tu idioma, tu tema, tu nombre, tus últimos artículos y tu última lista. Esta información no sale de tu teléfono.</p>
+      <h2>¿Dónde están los datos?</h2>
+      <p>El sitio está alojado en GitHub Pages. Las cuentas y las listas están en Google Firebase. Las recetas y las estadísticas de visitas pasan por Cloudflare. Estas empresas pueden tratar los datos fuera de la Unión Europea (sobre todo en Estados Unidos), con las garantías previstas por el RGPD.</p>
+      <h2>¿Para qué?</h2>
+      <p>Para que funcione la aplicación que usas (tus listas, compartir, recetas) y para estadísticas anónimas que nos ayudan a mejorarla. No vendemos tus datos ni te enviamos publicidad por correo. Si algún día la aplicación muestra publicidad, esta página se actualizará y se te pedirá permiso cuando la ley lo exija.</p>
+      <h2>¿Durante cuánto tiempo?</h2>
+      <p>Mientras exista tu cuenta. Cuando pides que se borre, tu cuenta, tus favoritas y tus recompensas se eliminan en un plazo de 30 días. También sales de las listas compartidas; las listas se quedan para los demás participantes.</p>
+      <h2>Tus derechos</h2>
+      <p>Puedes pedir ver, corregir, recibir o borrar tus datos, u oponerte a su uso. Escribe a <a href="mailto:listamigo.app@gmail.com">listamigo.app@gmail.com</a>. También puedes contactar con la autoridad de protección de datos de tu país (la AEPD en España, la CNIL en Francia).</p>
+      <h2>Borrar tu cuenta</h2>
+      <p>Envía un correo a <a href="mailto:listamigo.app@gmail.com?subject=Borrar%20mi%20cuenta%20Listamigo">listamigo.app@gmail.com</a> <strong>desde la dirección de tu cuenta</strong>, con el asunto «Borrar mi cuenta». Te confirmamos el borrado en un plazo de 30 días.</p>
+      <p><a href="./">← Volver a la aplicación</a></p>
+    </article>
+
+    <!-- ========== CATALÀ ========== -->
+    <article lang="ca" hidden>
+      <h1>Privacitat</h1>
+      <p class="maj">Darrera actualització: 26 de desembre de 2026</p>
+      <p class="encadre">En resum: Listamigo només guarda el que cal perquè les teves llistes funcionin i es comparteixin. No es ven res, no hi ha publicitat i pots demanar que s'esborri el teu compte en qualsevol moment.</p>
+      <h2>Qui n'és el responsable?</h2>
+      <p>Listamigo és un projecte independent. Qualsevol pregunta: <a href="mailto:listamigo.app@gmail.com">listamigo.app@gmail.com</a>.</p>
+      <h2>Què guarda l'aplicació</h2>
+      <ul>
+        <li><strong>El teu compte</strong> (si en crees un): la teva adreça electrònica, el teu nom i, amb Google, el nom del teu perfil de Google. La contrasenya la gestiona Google Firebase: ningú no la pot llegir, ni tan sols nosaltres.</li>
+        <li><strong>En mode convidat</strong>: només un identificador anònim, sense correu.</li>
+        <li><strong>Les teves llistes</strong>: el títol, els articles, qui els ha afegit (el nom), l'historial de la llista i els participants.</li>
+        <li><strong>Les teves preferides i recompenses</strong>: llistes preferides, insígnies, temes guanyats i qui t'ha convidat (padrinatge).</li>
+      </ul>
+      <h2>Estadístiques</h2>
+      <ul>
+        <li><strong>Comptadors anònims</strong>: números per dia (visites, llistes acabades, receptes utilitzades, instal·lacions, procedència com ara «TikTok»). No contenen nom, correu ni identificador.</li>
+        <li><strong>Cloudflare Web Analytics</strong>: nombre de visites, país i tipus de dispositiu, <strong>sense galetes</strong> i sense seguiment individual.</li>
+      </ul>
+      <h2>Receptes amb IA</h2>
+      <p>Quan demanes una recepta, el nom del plat, el nombre de persones i el teu idioma s'envien al nostre petit servidor a Cloudflare, amb una prova que has iniciat la sessió. La recepta la crea la IA de Cloudflare (Workers AI). La teva petició no es guarda.</p>
+      <h2>Al teu telèfon</h2>
+      <p>Per anar més de pressa, l'aplicació guarda al telèfon el teu idioma, el tema, el nom, els darrers articles i la darrera llista. Aquesta informació no surt del teu telèfon.</p>
+      <h2>On són les dades?</h2>
+      <p>El lloc està allotjat a GitHub Pages. Els comptes i les llistes són a Google Firebase. Les receptes i les estadístiques de visites passen per Cloudflare. Aquestes empreses poden tractar les dades fora de la Unió Europea (sobretot als Estats Units), amb les garanties previstes pel RGPD.</p>
+      <h2>Per a què?</h2>
+      <p>Perquè funcioni l'aplicació que fas servir (les llistes, compartir, receptes) i per a estadístiques anònimes que ens ajuden a millorar-la. No venem les teves dades ni t'enviem publicitat per correu. Si algun dia l'aplicació mostra publicitat, aquesta pàgina s'actualitzarà i se't demanarà permís quan la llei ho exigeixi.</p>
+      <h2>Durant quant de temps?</h2>
+      <p>Mentre existeixi el teu compte. Quan demanes que s'esborri, el compte, les preferides i les recompenses s'eliminen en un termini de 30 dies. També surts de les llistes compartides; les llistes es queden per als altres participants.</p>
+      <h2>Els teus drets</h2>
+      <p>Pots demanar veure, corregir, rebre o esborrar les teves dades, o oposar-te al seu ús. Escriu a <a href="mailto:listamigo.app@gmail.com">listamigo.app@gmail.com</a>. També pots contactar amb l'autoritat de protecció de dades del teu país (l'AEPD a Espanya, la CNIL a França).</p>
+      <h2>Esborrar el teu compte</h2>
+      <p>Envia un correu a <a href="mailto:listamigo.app@gmail.com?subject=Esborrar%20el%20meu%20compte%20Listamigo">listamigo.app@gmail.com</a> <strong>des de l'adreça del teu compte</strong>, amb l'assumpte «Esborrar el meu compte». Et confirmem l'esborrat en un termini de 30 dies.</p>
+      <p><a href="./">← Tornar a l'aplicació</a></p>
+    </article>
+  </main>
+  <script type="module">
+    import { chargerCloudflare } from "./stats.js?v=25";
+    chargerCloudflare();
+    const choix = document.getElementById("langue");
+    let langue = "fr";
+    try { langue = new URLSearchParams(location.search).get("langue") || localStorage.getItem("langue") || (navigator.language || "fr").slice(0, 2); } catch (e) {}
+    if (!["fr", "en", "es", "ca"].includes(langue)) langue = "en";
+    const appliquer = () => {
+      document.querySelectorAll("article[lang]").forEach((a) => { a.hidden = a.lang !== langue; });
+      document.documentElement.lang = langue;
+      choix.value = langue;
+      document.title = "Listamigo – " + document.querySelector(`article[lang="${langue}"] h1`).textContent;
+    };
+    choix.addEventListener("change", () => { langue = choix.value; try { localStorage.setItem("langue", langue); } catch (e) {} appliquer(); });
+    appliquer();
+  </script>
+</body>
+</html>

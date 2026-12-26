@@ -1,3 +1,40 @@
+# Version 25 : supprimer une liste
+
+- **🗑️ Supprimer la liste** : dans le menu ⋯ de la liste, et à côté de chaque liste sur l'accueil.
+- **Seule la personne qui a créé la liste** peut la supprimer, pour tout le monde. Une fenêtre montre les participants concernés et le nombre d'articles, et prévient que c'est définitif. Les articles et l'historique sont effacés avec la liste.
+- Les autres participants voient qui l'a créée et peuvent seulement la **quitter**.
+- **Anciennes listes sans créateur** (comme la liste de Noël) : un de leurs participants peut les supprimer. Une personne qui n'en fait pas partie ne peut pas.
+- Si la liste est supprimée pendant qu'un autre la regarde, il voit « Cette liste a été supprimée ».
+- Il faut du réseau pour supprimer une liste.
+- Règles Firestore légèrement modifiées (message « liste supprimée »). **Recoller firestore.rules.**
+
+# Version 24 : le QR code
+
+- **Compte > « 📱 Montrer le QR code de l’appli »** : un ami le scanne avec son téléphone et arrive sur la page pour installer Listamigo. Bouton « Envoyer le lien » en dessous.
+- **Page de présentation sur ordinateur** : le QR code s'affiche pour installer l'appli sur son téléphone.
+- Les arrivées par le QR code sont comptées dans les stats (`source_qr`), celles par le lien envoyé dans `source_lien`.
+
+# Version 23 : statistiques et confidentialité
+
+- **Statistiques anonymes** (dans Firebase, collection `stats`) : visites, nouveaux appareils, comptes créés, installations, listes finies, défis réussis, recettes utilisées, parrainages, et **provenance** (`?src=tiktok1` dans le lien d'une pub). Aucun nom, aucun e-mail.
+- **Personne ne peut lire ces compteurs depuis l'appli** : seulement toi, dans la console Firebase.
+- **Cloudflare Web Analytics** (gratuit, sans cookies) : se met en route quand tu colles ton jeton dans `stats-config.js`.
+- **Page Confidentialité** en 4 langues (`confidentialite.html`), avec la demande de suppression du compte à listamigo.app@gmail.com. Lien dans Compte, sur l'écran de connexion et en bas de la présentation.
+- Corrigé : le fond de l'appli (crème en Fun, décor coloré) était ignoré par le navigateur à cause d'une règle CSS mal écrite.
+- Nouvelles règles Firestore (compteurs). **Recoller firestore.rules.**
+
+# Version 22 : une appli plus claire
+
+- **Écran de la liste allégé** : en haut, le titre, un gros bouton **📤 Partager** et un menu **⋯** (changer de liste, nouvelle liste, favori, mode magasin, tout replier/déplier, activité, quitter la liste).
+- **Articles** : seulement la case, le nom (et la précision), la quantité (×2…) et l'avatar. On appuie sur l'article pour le modifier, changer la quantité ou le retirer. Les glissements marchent comme avant.
+- **Ajout** : un seul champ. « ＋ Précision ou quantité » fait apparaître les deux options si besoin.
+- **L'astuce du glissement** se ferme d'un appui (✕) et ne revient plus.
+- **Compte** : trois parties à ouvrir (Listes favorites, Récompenses, Réglages).
+- **Bouton 🎨 dans l'en-tête** : choix des thèmes avec aperçu des couleurs, partout dans l'appli. Les thèmes verrouillés disent comment les obtenir.
+- **6 nouveaux thèmes** (réservés aux comptes) : Barcelone, Paris, Café, Néon, Rétro, Minimal.
+- Corrigé : en mode magasin, le bouton « Retirer les articles cochés / Courses finies » était caché.
+- Page de présentation : « sans pub » retiré.
+
 # Version 21 : les récompenses 🎁 (réservées aux comptes)
 
 - **Courses finies** : quand tous les articles sont cochés (au moins 3), le bouton devient « 🎉 Courses finies ! Vider la liste ». Ça compte pour les récompenses (une fois toutes les 3 heures par liste).

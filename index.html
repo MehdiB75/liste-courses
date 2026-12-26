@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700&display=swap">
-  <link rel="stylesheet" href="liste.css?v=21">
+  <link rel="stylesheet" href="liste.css?v=25">
   <script>
     // Applique le thème mémorisé tout de suite, pour éviter un flash de couleurs au chargement
     try { document.documentElement.dataset.theme = localStorage.getItem("theme") || "fun"; } catch (e) {}
@@ -22,13 +22,14 @@
     // Le navigateur peut proposer l'installation avant que nos modules soient chargés : on garde l'évènement
     window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); window.__invitationInstall = e; });
   </script>
-  <script type="module" src="liste.js?v=21"></script>
+  <script type="module" src="liste.js?v=25"></script>
 </head>
 <body>
   <a class="skip" href="#contenu" data-t="evitement">Aller au contenu</a>
   <header class="entete">
     <p class="marque"><img class="logo-entete" src="logo-petit.svg" alt="" width="32" height="32"> <span data-t="marque">Listamigo</span></p>
     <div class="entete-droite">
+      <button type="button" id="palette" class="palette-btn" data-t-aria="themesChoisir" aria-label="Changer de thème" aria-haspopup="dialog">🎨</button>
       <button type="button" id="qui" class="qui" hidden></button>
     </div>
   </header>
@@ -69,6 +70,7 @@
       <p class="petit" data-t="inviteAide">Sans compte : tes listes restent sur ce téléphone, tu peux en créer 2, et les recettes IA sont réservées aux membres.</p>
       <button type="button" class="btn secondaire installer" data-aide="aide-install-connexion" data-t="installer" hidden>📲 Installer l’appli</button>
       <p id="aide-install-connexion" class="recette-message" role="status" hidden></p>
+      <p class="petit lien-confidentialite"><a href="confidentialite.html" data-t="confidentialite">🔒 Confidentialité et suppression du compte</a></p>
     </section>
 
     <section id="acces-refuse" hidden aria-labelledby="t-refus">
@@ -109,47 +111,60 @@
     </section>
 
     <section id="liste" hidden aria-labelledby="titre-label">
-      <div class="mes-listes">
-        <label for="choix-liste" class="petit" data-t="mesListes">Mes listes</label>
-        <div class="rangee">
-          <select id="choix-liste"></select>
-          <button type="button" id="nouvelle-liste" class="btn secondaire" data-t="nouvelle">+ Nouvelle</button>
+      <!-- Haut de la liste : le titre, Partager, et le menu « ⋯ » pour le reste -->
+      <div class="liste-haut">
+        <label id="titre-label" for="titre" class="sr-only" data-t="titreLabel">Titre de la liste (modifiable)</label>
+        <input id="titre" class="titre" type="text" maxlength="60">
+        <button type="button" id="partager-btn" class="partager-btn" aria-haspopup="dialog"><span aria-hidden="true">📤</span> <span data-t="partager">Partager</span></button>
+        <div class="menu-zone">
+          <button type="button" id="menu-btn" class="menu-btn" aria-haspopup="true" aria-expanded="false" aria-controls="menu-liste" data-t-aria="plusOptions" aria-label="Plus d’options">⋯</button>
+          <div id="menu-liste" class="menu" hidden>
+            <div class="mes-listes">
+              <label for="choix-liste" class="petit" data-t="mesListes">Mes listes</label>
+              <div class="rangee">
+                <select id="choix-liste"></select>
+                <button type="button" id="nouvelle-liste" class="btn secondaire" data-t="nouvelle">+ Nouvelle</button>
+              </div>
+            </div>
+            <button type="button" id="favori" class="menu-item" data-t="favoriMenu">⭐ Enregistrer en favori</button>
+            <button type="button" id="magasin" class="menu-item" aria-pressed="false">🛒 Mode magasin</button>
+            <button type="button" id="tout-replier" class="menu-item" data-t="toutReplier">▸ Tout replier</button>
+            <button type="button" id="tout-deplier" class="menu-item" data-t="toutDeplier">▾ Tout déplier</button>
+            <button type="button" id="voir-activite" class="menu-item" data-t="voirActivite">🕘 Activité</button>
+            <button type="button" id="oublier" class="menu-item danger" data-t="quitter">Quitter cette liste</button>
+            <button type="button" id="supprimer-liste" class="menu-item danger" data-t="supprimerListe">🗑️ Supprimer la liste</button>
+          </div>
         </div>
       </div>
-
-      <label id="titre-label" for="titre" class="petit" data-t="titreLabel">Titre de la liste (modifiable)</label>
-      <div class="titre-rangee">
-        <input id="titre" class="titre" type="text" maxlength="60">
-        <button type="button" id="favori" class="etoile" data-t-aria="favori" aria-label="Enregistrer en favori">⭐</button>
-      </div>
+      <!-- Mode magasin : un seul bouton visible pour en sortir -->
       <div class="magasin-zone">
-        <button type="button" id="magasin" class="btn secondaire" aria-pressed="false">🛒 Mode magasin</button>
+        <button type="button" id="magasin-sortir" class="btn secondaire" data-t="magasinOff">✕ Quitter le mode magasin</button>
         <p id="ecran-allume" class="petit" data-t="ecranAllume" hidden>💡 Écran toujours allumé</p>
       </div>
 
+      <!-- Ajouter : un seul champ ; précision et quantité seulement si on en a besoin -->
       <form id="form-ajout" class="ajout">
-        <label for="nouvel-article" class="sr-only" data-t="nouvelArticle">Nouvel article</label>
-        <input id="nouvel-article" type="text" maxlength="80" placeholder="Ajouter un article" data-t-placeholder="ajouterArticle" autocomplete="off" list="suggestions" required>
+        <div class="ajout-ligne">
+          <label for="nouvel-article" class="sr-only" data-t="nouvelArticle">Nouvel article</label>
+          <input id="nouvel-article" type="text" maxlength="80" placeholder="Ajouter un article" data-t-placeholder="ajouterArticle" autocomplete="off" list="suggestions" required>
+          <button type="submit" class="btn ajout-btn" data-t="ajouter">Ajouter</button>
+        </div>
         <datalist id="suggestions"></datalist>
-        <label for="precision" class="sr-only" data-t="precision">Précision</label>
-        <input id="precision" class="precision" type="text" maxlength="60" placeholder="Précision (facultatif) : demi-écrémé, bio, 1 kg…" data-t-placeholder="precisionExemple" autocomplete="off" list="suggestions-precision">
-        <datalist id="suggestions-precision"></datalist>
-        <label id="qte-ajout-zone" class="qte-zone">
-          <span class="qte-texte" data-t="qteCourt">Qté</span>
-        </label>
-        <button type="submit" class="btn" data-t="ajouter">Ajouter</button>
+        <button type="button" id="ajout-options" class="lien-btn ajout-options" aria-expanded="false" aria-controls="ajout-plus" data-t="ajoutOptions">＋ Précision ou quantité</button>
+        <div id="ajout-plus" class="ajout-plus" hidden>
+          <label for="precision" class="sr-only" data-t="precision">Précision</label>
+          <input id="precision" class="precision" type="text" maxlength="60" placeholder="Précision (facultatif) : demi-écrémé, bio, 1 kg…" data-t-placeholder="precisionExemple" autocomplete="off" list="suggestions-precision">
+          <datalist id="suggestions-precision"></datalist>
+          <label id="qte-ajout-zone" class="qte-zone">
+            <span class="qte-texte" data-t="qteCourt">Qté</span>
+          </label>
+        </div>
       </form>
 
-
-      <div class="articles-entete">
-        <h2 data-t="articles">Articles</h2>
-        <div class="replier-tout">
-          <button type="button" id="tout-replier" class="petit-btn" data-t="toutReplier">▸ Tout replier</button>
-          <button type="button" id="tout-deplier" class="petit-btn" data-t="toutDeplier">▾ Tout déplier</button>
-        </div>
-      </div>
+      <h2 class="sr-only" data-t="articles">Articles</h2>
       <p id="vide" class="doux" data-t="vide">Aucun article pour l’instant.</p>
-      <p class="petit aide-glisser" data-t="glisserAide">Astuce : glisse un article vers la droite pour le cocher, vers la gauche pour le supprimer.</p>
+      <p id="astuce" class="petit aide-glisser" hidden><span data-t="glisserAide">Astuce : glisse un article vers la droite pour le cocher, vers la gauche pour le supprimer.</span>
+        <button type="button" id="astuce-fermer" class="astuce-fermer" data-t-aria="fermer" aria-label="Fermer">✕</button></p>
       <button type="button" id="retirer-coches" class="retirer retirer-coches" hidden></button>
       <div id="articles" class="articles"></div>
 
@@ -160,28 +175,6 @@
         <ul id="journal" class="journal"></ul>
       </details>
 
-      <details id="d-partager" class="depliable">
-      <summary><h2 data-t="partager">Partager</h2></summary>
-      <div class="bloc">
-        <p class="petit" data-t="partagerAide">Envoie la liste à ta famille ou tes amis :</p>
-        <div class="partage">
-          <a id="p-whatsapp" class="p-btn p-whatsapp" target="_blank" rel="noopener"><span aria-hidden="true">💬</span> WhatsApp</a>
-          <button type="button" id="p-instagram" class="p-btn p-instagram"><span aria-hidden="true">📸</span> Instagram</button>
-          <a id="p-x" class="p-btn p-x" target="_blank" rel="noopener"><span aria-hidden="true">𝕏</span><span class="sr-only">X</span></a>
-          <a id="p-mail" class="p-btn p-mail"><span aria-hidden="true">✉️</span> <span data-t="email">E-mail</span></a>
-        </div>
-        <p id="participants" class="petit"></p>
-        <div id="reserver-zone" class="reserver" hidden>
-          <p class="petit" data-t="listeOuverteTexte"></p>
-          <button type="button" id="reserver" class="btn secondaire" data-t="reserver">🔒 Réserver aux participants</button>
-        </div>
-        <label for="lien" data-t="lienInvitation">Lien d’invitation</label>
-        <input id="lien" type="text" readonly>
-        <button type="button" id="copier" class="btn secondaire" data-t="copier">Copier le lien</button>
-        <button type="button" id="oublier" class="retirer" data-t="quitter">Quitter cette liste</button>
-        <p class="petit" data-t="quitterAide">La liste n’est pas supprimée : les autres participants la gardent.</p>
-      </div>
-      </details>
       </div><!-- fin .hors-magasin -->
     </section>
 
@@ -242,13 +235,13 @@
           <button type="submit" class="btn" data-t="creerCompte">Créer mon compte</button>
         </form>
       </div>
-      <div class="bloc">
-        <h2 data-t="favorisTitre">⭐ Listes favorites</h2>
+      <details class="depliable partie-compte" id="d-favoris">
+        <summary><h2 data-t="favorisTitre">⭐ Listes favorites</h2></summary>
         <p id="favoris-vide" class="petit" data-t="favorisVide"></p>
         <ul id="favoris" class="favoris"></ul>
-      </div>
-      <div class="bloc recompenses" id="recompenses">
-        <h2 data-t="recompTitre">🎁 Récompenses</h2>
+      </details>
+      <details class="depliable partie-compte recompenses" id="recompenses">
+        <summary><h2 data-t="recompTitre">🎁 Récompenses</h2></summary>
         <p id="recomp-verrou" class="petit" hidden><span data-t="recompVerrou"></span>
           <button type="button" class="lien-btn vers-compte" data-t="voirCompte">Créer mon compte</button></p>
         <div id="recomp-contenu" class="bloc" hidden>
@@ -264,9 +257,10 @@
           <p id="defi-progres" class="progres-texte"></p>
           <div class="jauge" aria-hidden="true"><span id="defi-jauge"></span></div>
         </div>
-      </div>
-      <div class="bloc reglages">
-        <h2 data-t="reglages">Réglages</h2>
+      </details>
+      <details class="depliable partie-compte reglages" id="d-reglages">
+        <summary><h2 data-t="reglages">⚙️ Réglages</h2></summary>
+        <div class="bloc">
         <p class="rangee-reglage"><span id="prenom-actuel"></span>
           <button type="button" id="changer-prenom" class="petit-btn" data-t="changerPrenom">Changer de prénom</button></p>
         <p class="rangee-reglage"><label for="langue" data-t="langue">Langue</label>
@@ -277,11 +271,88 @@
           <button type="button" class="lien-btn vers-compte" data-t="voirCompte">Créer mon compte</button></p>
         <button type="button" class="btn secondaire installer" data-aide="aide-install-compte" data-t="installer" hidden>📲 Installer l’appli</button>
         <p id="aide-install-compte" class="recette-message" role="status" hidden></p>
-      </div>
+        </div>
+      </details>
+      <button type="button" id="montrer-qr" class="btn secondaire" data-t="qrBouton">📱 Montrer le QR code de l’appli</button>
       <p id="deconnexion-aide" class="petit" data-t="deconnexionInvite" hidden></p>
       <button type="button" id="deconnexion" class="retirer" data-t="deconnexion">Se déconnecter</button>
+      <p class="petit lien-confidentialite"><a href="confidentialite.html" data-t="confidentialite">🔒 Confidentialité et suppression du compte</a></p>
     </section>
   </main>
+
+  <!-- Feuilles (fenêtres qui montent du bas) -->
+  <dialog id="feuille-partager" class="feuille" aria-labelledby="t-partager">
+    <div class="feuille-tete"><h2 id="t-partager" data-t="partager">Partager</h2>
+      <button type="button" class="fermer-feuille" data-t-aria="fermer" aria-label="Fermer">✕</button></div>
+      <div class="bloc">
+        <p class="petit" data-t="partagerAide">Envoie la liste à ta famille ou tes amis :</p>
+        <div class="partage">
+          <a id="p-whatsapp" class="p-btn p-whatsapp" target="_blank" rel="noopener"><span aria-hidden="true">💬</span> WhatsApp</a>
+          <button type="button" id="p-instagram" class="p-btn p-instagram"><span aria-hidden="true">📸</span> Instagram</button>
+          <a id="p-x" class="p-btn p-x" target="_blank" rel="noopener"><span aria-hidden="true">𝕏</span><span class="sr-only">X</span></a>
+          <a id="p-mail" class="p-btn p-mail"><span aria-hidden="true">✉️</span> <span data-t="email">E-mail</span></a>
+        </div>
+        <p id="participants" class="petit"></p>
+        <div id="reserver-zone" class="reserver" hidden>
+          <p class="petit" data-t="listeOuverteTexte"></p>
+          <button type="button" id="reserver" class="btn secondaire" data-t="reserver">🔒 Réserver aux participants</button>
+        </div>
+        <label for="lien" data-t="lienInvitation">Lien d’invitation</label>
+        <input id="lien" type="text" readonly>
+        <button type="button" id="copier" class="btn secondaire" data-t="copier">Copier le lien</button>
+      </div>
+  </dialog>
+
+  <dialog id="feuille-article" class="feuille" aria-labelledby="t-article">
+    <form id="form-article" class="bloc">
+      <div class="feuille-tete"><h2 id="t-article" data-t="modifierArticle">Modifier l’article</h2>
+        <button type="button" class="fermer-feuille" data-t-aria="fermer" aria-label="Fermer">✕</button></div>
+      <label for="fa-nom" data-t="nomArticle">Nom de l’article</label>
+      <input id="fa-nom" type="text" maxlength="80" list="suggestions" autocomplete="off" required>
+      <label for="fa-precision" data-t="precision">Précision</label>
+      <input id="fa-precision" type="text" maxlength="60" list="suggestions-precision" autocomplete="off" placeholder="demi-écrémé, bio, 1 kg…" data-t-placeholder="precisionExemple">
+      <label class="qte-zone fa-qte-zone"><span data-t="quantite">Quantité</span> <select id="fa-qte" class="qte"></select></label>
+      <div class="feuille-actions">
+        <button type="submit" class="btn" data-t="enregistrer">Enregistrer</button>
+        <button type="button" id="fa-retirer" class="retirer" data-t="retirerArticle">🗑️ Retirer de la liste</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="feuille-supprimer" class="feuille" aria-labelledby="t-supprimer">
+    <div class="feuille-tete"><h2 id="t-supprimer" data-t="supTitre">🗑️ Supprimer la liste ?</h2>
+      <button type="button" class="fermer-feuille" data-t-aria="fermer" aria-label="Fermer">✕</button></div>
+    <div class="bloc">
+      <p id="sup-nom" class="sup-nom"></p>
+      <p id="sup-chargement" class="petit" data-t="supChargement">Un instant…</p>
+      <div id="sup-ok" hidden>
+        <p id="sup-participants"></p>
+        <p id="sup-articles"></p>
+        <p class="sup-attention" data-t="supDefinitif">⚠️ C’est définitif : personne ne pourra la récupérer.</p>
+        <button type="button" id="sup-confirmer" class="btn danger-btn" data-t="supConfirmer">Supprimer pour tout le monde</button>
+      </div>
+      <p id="sup-refus" hidden></p>
+      <button type="button" id="sup-quitter" class="btn secondaire" data-t="quitter" hidden>Quitter cette liste</button>
+      <button type="button" id="sup-annuler" class="btn secondaire" data-t="annuler">Annuler</button>
+    </div>
+  </dialog>
+
+  <dialog id="feuille-qr" class="feuille" aria-labelledby="t-qr">
+    <div class="feuille-tete"><h2 id="t-qr" data-t="qrTitre">📱 Faire découvrir Listamigo</h2>
+      <button type="button" class="fermer-feuille" data-t-aria="fermer" aria-label="Fermer">✕</button></div>
+    <div class="bloc qr-bloc">
+      <p class="petit" data-t="qrTexte">Fais scanner ce code avec l’appareil photo d’un téléphone : il ouvre la page pour installer l’appli.</p>
+      <img src="qr-code.png" alt="QR code Listamigo" width="265" height="298" class="qr-image">
+      <button type="button" id="qr-partager" class="btn secondaire" data-t="qrPartager">🔗 Envoyer le lien</button>
+    </div>
+  </dialog>
+
+  <dialog id="feuille-themes" class="feuille" aria-labelledby="t-themes">
+    <div class="feuille-tete"><h2 id="t-themes" data-t="themesTitre">🎨 Thèmes</h2>
+      <button type="button" class="fermer-feuille" data-t-aria="fermer" aria-label="Fermer">✕</button></div>
+    <ul id="themes-liste" class="themes-liste"></ul>
+  </dialog>
+
 
   <nav id="barre" class="barre-bas" hidden>
     <button type="button" data-onglet="listes"><span aria-hidden="true">🧾</span><span data-t="ongletListes">Listes</span></button>

@@ -1,5 +1,5 @@
 /* ---------- Couleurs et polices ---------- */
-:root {
+:root, [data-theme="fun"] {
   --fond: #fff6e5;      /* crème */
   --texte: #2a1846;     /* violet très foncé */
   --doux: #6b5a85;
@@ -64,6 +64,73 @@
   --entete: linear-gradient(120deg, #ff6fae, #9d7cff);
   --grand-btn: linear-gradient(135deg, #e0307f, #ff7a4d);
 }
+[data-theme="barcelone"] {
+  --fond: #fff8ec; --texte: #1d2a44; --doux: #56627c;
+  --violet: #1f5fbf; --rose: #d9481f; --rose-fonce: #a63414;
+  --menthe: #2a9d8f; --jaune: #f4b400; --ciel: #3a86ff; --ligne: #f1dfc2;
+  --carte: #fff; --champ: #fff; --bord-champ: #c4d3ee; --carte-faite: #e8f5f2;
+  --deco1: #ffe1a8; --deco2: #cfe3ff;
+  --entete: linear-gradient(120deg, #1f5fbf, #2a9d8f 60%, #d9701f);
+  --grand-btn: linear-gradient(135deg, #d9481f, #e88a00);
+}
+[data-theme="barcelone"] body {   /* petits carreaux de mosaïque en fond */
+  background-image: linear-gradient(45deg, #1f5fbf10 25%, transparent 25%, transparent 75%, #f4b40014 75%),
+    linear-gradient(45deg, #2a9d8f10 25%, transparent 25%, transparent 75%, #d9481f10 75%);
+  background-size: 26px 26px; background-position: 0 0, 13px 13px; background-repeat: repeat;
+}
+[data-theme="paris"] {
+  --fond: #f2f4f9; --texte: #0b1633; --doux: #4a5578;
+  --violet: #0b2a6f; --rose: #c8102e; --rose-fonce: #900b21;
+  --menthe: #1d8a5f; --jaune: #d4a72c; --ciel: #2f5fd0; --ligne: #d6dcea;
+  --carte: #fff; --champ: #fff; --bord-champ: #b8c3dd; --carte-faite: #e9f4ee;
+  --deco1: #dbe2f3; --deco2: #f7dcdf;
+  /* bleu nuit, bande rouge verticale et filets blancs */
+  --entete: linear-gradient(90deg, #0b1f4d 0 56%, #fff 56% 57%, #c8102e 57% 69%, #fff 69% 70%, #0b1f4d 70%);
+  --grand-btn: linear-gradient(135deg, #c8102e, #900b21);
+}
+[data-theme="cafe"] {
+  --fond: #f6efe6; --texte: #3b2a20; --doux: #725a4a;
+  --violet: #6f4e37; --rose: #a85a17; --rose-fonce: #7a400f;
+  --menthe: #5f8d4e; --jaune: #e0b15a; --ciel: #7b97ab; --ligne: #e6d6c3;
+  --carte: #fffaf4; --champ: #fffaf4; --bord-champ: #d8c2a8; --carte-faite: #eef3e6;
+  --deco1: #ecdcc6; --deco2: #f3e3d0;
+  --entete: linear-gradient(120deg, #4b3226, #8a5a3c);
+  --grand-btn: linear-gradient(135deg, #a85a17, #c57d30);
+}
+[data-theme="neon"] {
+  --fond: #0b0b12; --texte: #f2f2ff; --doux: #a9a9c8;
+  --violet: #00e5ff; --rose: #ff2bd6; --rose-fonce: #b0008f;
+  --menthe: #39ff14; --jaune: #fff700; --ciel: #00e5ff; --ligne: #2a2a40; --alerte: #ff5c7a;
+  --carte: #15151f; --champ: #101018; --bord-champ: #3a3a5a; --carte-faite: #0f2418;
+  --sur-accent: #0b0b12;
+  --deco1: #ff2bd622; --deco2: #00e5ff22;
+  --entete: linear-gradient(120deg, #12121c, #1d1030);
+  --grand-btn: linear-gradient(135deg, #ff2bd6, #8f6bff);
+  --ombre: rgb(0 229 255 / 0.18);
+  color-scheme: dark;
+}
+[data-theme="neon"] h1, [data-theme="neon"] h2 { text-shadow: 0 0 10px rgb(0 229 255 / 0.6); }
+[data-theme="neon"] .entete { box-shadow: 0 2px 0 #ff2bd6, 0 4px 18px rgb(255 43 214 / 0.35); }
+[data-theme="retro"] {
+  --fond: #fbf1dc; --texte: #3a2414; --doux: #6e5038;
+  --violet: #a8431a; --rose: #b5462b; --rose-fonce: #7f2f1c;
+  --menthe: #6b8e23; --jaune: #e9a923; --ciel: #3f7f7a; --ligne: #ecd9b4;
+  --carte: #fff8ea; --champ: #fff8ea; --bord-champ: #dcc08f; --carte-faite: #eef0d8;
+  --deco1: #f6d58e; --deco2: #f2b48a;
+  /* les bandes des années 70 */
+  --entete: linear-gradient(180deg, #6b2d17 0 64%, #c4501e 64% 76%, #e07b24 76% 88%, #e9a923 88%);
+  --grand-btn: linear-gradient(135deg, #b5462b, #c4501e);
+}
+[data-theme="minimal"] {
+  --fond: #fff; --texte: #111; --doux: #555;
+  --violet: #111; --rose: #111; --rose-fonce: #000;
+  --menthe: #2f2f2f; --jaune: #bdbdbd; --ciel: #444; --ligne: #e6e6e6;
+  --carte: #fff; --champ: #fff; --bord-champ: #cfcfcf; --carte-faite: #f4f4f4;
+  --deco1: #f2f2f2; --deco2: #ececec;
+  --entete: #111;
+  --grand-btn: #111;
+  --ombre: rgb(0 0 0 / 0.06);
+}
 [data-theme="disco"] {
   --fond: #1a0633; --texte: #fff; --doux: #d6c2ff;
   --violet: #ff7be5; --rose: #d1137a; --rose-fonce: #8c0a52;
@@ -77,13 +144,16 @@
 }
 [data-theme="disco"] .entete { background-size: 300% 100%; animation: disco 6s linear infinite; color: #1a0633; text-shadow: 0 1px 0 rgb(255 255 255 / 0.5); }
 [data-theme="disco"] h1, [data-theme="disco"] h2 { text-shadow: 0 0 12px rgb(255 123 229 / 0.7); }
-[data-theme="disco"] body { background-image: radial-gradient(circle at 10% 0%, var(--deco1) 0, transparent 40%), radial-gradient(circle at 100% 30%, var(--deco2) 0, transparent 35%), radial-gradient(#ffffff22 1px, transparent 1.5px); background-size: auto, auto, 22px 22px; }
+[data-theme="disco"] body { background-image: radial-gradient(circle at 10% 0%, var(--deco1) 0, transparent 40%), radial-gradient(circle at 100% 30%, var(--deco2) 0, transparent 35%), radial-gradient(#ffffff22 1px, transparent 1.5px); background-size: auto, auto, 22px 22px; background-repeat: no-repeat, no-repeat, repeat; }
 @keyframes disco { to { background-position: 300% 0; } }
 *, *::before, *::after { box-sizing: border-box; }
 body {
   margin: 0; color: var(--texte);
-  background: var(--fond) radial-gradient(circle at 10% 0%, var(--deco1) 0, transparent 40%) no-repeat,
-              radial-gradient(circle at 100% 30%, var(--deco2) 0, transparent 35%) no-repeat;
+  /* La couleur de fond à part : dans « background », une couleur n'est permise que dans la dernière couche */
+  background-color: var(--fond);
+  background-image: radial-gradient(circle at 10% 0%, var(--deco1) 0, transparent 40%),
+                    radial-gradient(circle at 100% 30%, var(--deco2) 0, transparent 35%);
+  background-repeat: no-repeat;
   transition: background-color 0.3s, color 0.3s;
   font: 1.125rem/1.55 "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   min-height: 100vh;
@@ -283,10 +353,9 @@ select.qte { width: auto; min-width: 4.2rem; min-height: 2.75rem; padding: 0.3re
 .hors-ligne[hidden] { display: none; }
 
 /* ---------- Mode magasin : gros caractères, l'essentiel seulement ---------- */
-.magasin-zone { display: grid; gap: 0.3rem; }
 body.magasin { font-size: 1.35rem; }
 body.magasin .mes-listes, body.magasin #titre-label, body.magasin .hors-magasin, body.magasin .aide-glisser,
-body.magasin .modifier, body.magasin .retirer, body.magasin .qte-zone .qte-texte { display: none; }
+body.magasin .modifier, body.magasin .retirer:not(.retirer-coches), body.magasin .qte-zone .qte-texte { display: none; }
 body.magasin .titre { font-size: 1.9rem; text-align: center; border-color: transparent; background: transparent; }
 body.magasin .carte { padding: 0.9rem 1rem; }
 body.magasin .carte input[type="checkbox"] { width: 2.6rem; height: 2.6rem; }
@@ -320,7 +389,7 @@ body.magasin #magasin { background: var(--violet); color: #fff; box-shadow: 0 4p
 
 /* ---------- Gros pop-ups de confirmation ---------- */
 /* Couleur selon l'action : ajout, retrait, modif, liste (chaque thème a les siennes) */
-:root { --pop-ajout: #12b886; --pop-retrait: #e03131; --pop-modif: #6b2bd9; --pop-liste: #f08c00; }
+:root, [data-theme="fun"] { --pop-ajout: #12b886; --pop-retrait: #e03131; --pop-modif: #6b2bd9; --pop-liste: #f08c00; }
 [data-theme="nature"] { --pop-ajout: #4c9a2a; --pop-retrait: #b5501a; --pop-modif: #3f7f6b; --pop-liste: #c79a1e; }
 [data-theme="sombre"] { --pop-ajout: #3ddc97; --pop-retrait: #ff7a7f; --pop-modif: #b79cff; --pop-liste: #ffd23f; }
 [data-theme="disco"]  { --pop-ajout: #00f5d4; --pop-retrait: #ff2e93; --pop-modif: #ffe600; --pop-liste: #00bbf9; }
@@ -521,3 +590,113 @@ body.magasin.avec-barre main { padding-bottom: 3rem; }
 .jauge { height: 0.6rem; background: var(--ligne); border-radius: 999px; overflow: hidden; }
 .jauge span { display: block; height: 100%; width: 0; background: var(--grand-btn); border-radius: inherit; transition: width 0.6s; }
 .retirer-coches.fin { background: var(--grand-btn); color: var(--sur-accent); border-color: transparent; font-weight: 700; }
+
+/* ---------- v22 : écran de liste simplifié ---------- */
+.liste-haut { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.4rem; }
+.liste-haut .titre { flex: 1; min-width: 0; font-family: var(--titres); font-weight: 700; font-size: 1.35rem;
+  border-color: transparent; background: transparent; padding-inline: 0.3rem; }
+.liste-haut .titre:hover, .liste-haut .titre:focus { border-color: var(--bord-champ); background: var(--champ); }
+.partager-btn { flex: none; display: inline-flex; align-items: center; gap: 0.3rem; min-height: 2.75rem; padding: 0.4rem 0.9rem;
+  font: inherit; font-weight: 700; color: var(--sur-accent); background: var(--grand-btn); border: 0; border-radius: 999px; cursor: pointer; }
+.menu-zone { position: relative; flex: none; }
+.menu-btn { width: 2.75rem; height: 2.75rem; font-size: 1.5rem; line-height: 1; color: var(--texte); background: var(--carte);
+  border: 2px solid var(--bord-champ); border-radius: 50%; cursor: pointer; }
+.menu { position: absolute; right: 0; top: calc(100% + 0.4rem); z-index: 30; display: grid; gap: 0.2rem; width: min(19rem, 88vw);
+  padding: 0.6rem; background: var(--carte); border: 2px solid var(--bord-champ); border-radius: 1rem; box-shadow: 0 12px 32px var(--ombre), 0 2px 8px rgb(0 0 0 / 0.15); }
+.menu[hidden] { display: none; }
+.menu .mes-listes { padding: 0.2rem 0.2rem 0.6rem; margin: 0 0 0.2rem; border-bottom: 1px solid var(--ligne); background: none; box-shadow: none; border-radius: 0; }
+.menu .rangee { display: flex; gap: 0.4rem; }
+.menu .rangee select { flex: 1; min-width: 0; }
+.menu-item { display: block; width: 100%; min-height: 2.75rem; padding: 0.5rem 0.7rem; text-align: left; font: inherit; font-size: 1rem; font-weight: 600;
+  color: var(--texte); background: none; border: 0; border-radius: 0.6rem; cursor: pointer; box-shadow: none; }
+.menu-item:hover, .menu-item:focus-visible { background: var(--deco1); }
+.menu-item.danger { color: var(--alerte); }
+.magasin-zone { display: none; }
+body.magasin .magasin-zone { display: grid; gap: 0.3rem; margin-top: 0.6rem; }
+body.magasin .partager-btn, body.magasin .menu-zone { display: none; }
+body.magasin .liste-haut .titre { font-size: 1.9rem; text-align: center; }
+
+.ajout { display: grid; gap: 0.4rem; margin-top: 0.8rem; }
+.ajout-ligne { display: flex; gap: 0.5rem; }
+.ajout-ligne input { flex: 1; min-width: 0; }
+.ajout .ajout-btn { flex: none; width: auto; padding-inline: 1.1rem; }
+.ajout-options { justify-self: start; font-size: 0.95rem; }
+.ajout-plus { display: flex; gap: 0.5rem; align-items: center; }
+.ajout-plus .precision { flex: 1; min-width: 0; }
+
+.aide-glisser { display: flex; align-items: flex-start; gap: 0.4rem; }
+.astuce-fermer { flex: none; min-width: 2rem; min-height: 2rem; font: inherit; color: var(--doux); background: none; border: 0; cursor: pointer; }
+
+/* Carte d'article : case, puis un bouton (emoji, nom, précision, quantité) qui ouvre la fiche */
+.carte .ouvrir { display: flex; align-items: center; gap: 0.6rem; flex: 1; min-width: 0; min-height: 2.75rem; padding: 0.2rem 0;
+  font: inherit; color: inherit; text-align: left; background: none; border: 0; cursor: pointer; }
+.carte .ouvrir .textes { display: grid; flex: 1; min-width: 0; }
+.carte .ouvrir .nom { overflow-wrap: anywhere; }
+.pastille-qte { flex: none; padding: 0.1rem 0.55rem; font-weight: 700; color: var(--violet); background: var(--deco2); border-radius: 999px; }
+.pastille-qte[hidden] { display: none; }
+.ligne.fait .pastille-qte { opacity: 0.6; }
+body.magasin .pastille-qte { font-size: 1.3rem; }
+
+/* Feuilles : fenêtres qui montent du bas de l'écran */
+.feuille { width: min(32rem, 100%); max-width: 100%; max-height: 88vh; margin: auto auto 0; padding: 1rem 1.1rem 1.4rem;
+  color: var(--texte); background: var(--fond); border: 0; border-radius: 1.4rem 1.4rem 0 0; box-shadow: 0 -8px 30px rgb(0 0 0 / 0.25); }
+.feuille::backdrop { background: rgb(20 10 40 / 0.45); }
+.feuille[open] { animation: monter 0.22s ease-out; }
+@keyframes monter { from { transform: translateY(40%); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .feuille[open] { animation: none; } }
+@media (min-width: 40rem) { .feuille { margin: auto; border-radius: 1.4rem; } }
+.feuille-tete { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.4rem; }
+.feuille-tete h2 { margin: 0; }
+.fermer-feuille { flex: none; width: 2.75rem; height: 2.75rem; font-size: 1.2rem; color: var(--texte); background: var(--carte);
+  border: 2px solid var(--bord-champ); border-radius: 50%; cursor: pointer; }
+.feuille-actions { display: grid; gap: 0.5rem; margin-top: 0.6rem; }
+.fa-qte-zone { display: flex; align-items: center; gap: 0.6rem; font-weight: 700; }
+
+/* Bouton 🎨 de l'en-tête et choix des thèmes */
+.palette-btn { flex: none; width: 2.5rem; height: 2.5rem; font-size: 1.2rem; line-height: 1; background: rgb(255 255 255 / 0.18);
+  border: 2px solid rgb(255 255 255 / 0.6); border-radius: 50%; cursor: pointer; }
+.entete-droite { display: flex; align-items: center; gap: 0.5rem; }
+.themes-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.6rem, 1fr)); gap: 0.6rem; margin: 0; padding: 0; list-style: none; }
+.theme-choix { display: grid; gap: 0.3rem; width: 100%; padding: 0.5rem; text-align: left; font: inherit; color: var(--texte);
+  background: var(--carte); border: 2px solid var(--bord-champ); border-radius: 1rem; cursor: pointer; }
+.theme-choix[aria-pressed="true"] { border-color: var(--violet); box-shadow: 0 0 0 2px var(--violet); }
+.theme-choix.verrou .apercu { filter: grayscale(0.7); opacity: 0.6; }
+.theme-choix strong { font-size: 0.98rem; }
+.apercu { display: grid; gap: 0.25rem; padding: 0.35rem; background: var(--fond); border-radius: 0.6rem; }
+.apercu-entete { height: 0.9rem; background: var(--entete); border-radius: 0.35rem; }
+.apercu-carte { display: grid; gap: 0.2rem; padding: 0.3rem; background: var(--carte); border: 1px solid var(--bord-champ); border-radius: 0.35rem; }
+.apercu-carte i { display: block; height: 0.3rem; width: 80%; background: var(--texte); border-radius: 999px; opacity: 0.8; }
+.apercu-carte i + i { width: 50%; background: var(--violet); }
+.apercu-btn { height: 0.75rem; width: 55%; background: var(--grand-btn); border-radius: 999px; }
+
+/* Compte : trois parties à ouvrir */
+.partie-compte { padding: 0.4rem 0.8rem; background: var(--carte); border: 2px solid var(--ligne); border-radius: 1rem; }
+.partie-compte summary h2 { font-size: 1.15rem; margin: 0.3rem 0; }
+/* v22 : ajustements */
+.ajout { grid-template-columns: 1fr; margin-top: 0.4rem; }
+.ajout .ajout-ligne input[type="text"], .ajout .ajout-plus input[type="text"] { grid-column: auto; }
+.ajout datalist { display: none; }
+.liste-haut .titre { font-size: 1.25rem; color: var(--texte); }
+.partager-btn { padding: 0.4rem 0.8rem; font-size: 0.95rem; }
+.retirer-coches { width: auto; justify-self: start; margin: 0.2rem 0 0.6rem; padding: 0.35rem 0.9rem; font-size: 0.95rem; }
+.retirer-coches.fin { width: 100%; padding: 0.7rem 1rem; font-size: 1.05rem; }
+#liste > .aide-glisser { margin: 0.2rem 0; }
+.liste-haut { gap: 0.4rem; }
+.liste-haut .titre { font-size: 1.15rem; }
+.liste-haut .menu-btn { width: 2.6rem; height: 2.6rem; }
+.ajout .ajout-btn { font-size: 1.05rem; min-height: 3rem; padding-inline: 1rem; }
+.lien-confidentialite { text-align: center; margin-top: 0.8rem; }
+.lien-confidentialite a { color: var(--doux); }
+#montrer-qr { margin: 1rem 0 0.6rem; }
+.qr-bloc { text-align: center; }
+.qr-image { display: block; width: min(265px, 70vw); height: auto; margin: 0.6rem auto 1rem; border-radius: 0.8rem; background: #fff; padding: 0.4rem; }
+/* v25 : supprimer une liste */
+.liens-listes li { display: flex; align-items: center; gap: 0.4rem; }
+.liens-listes li a { flex: 1; min-width: 0; }
+.suppr-liste { flex: none; width: 2.6rem; height: 2.6rem; border: 0; border-radius: 50%; background: transparent; font-size: 1.1rem; cursor: pointer; opacity: 0.7; }
+.suppr-liste:hover, .suppr-liste:focus-visible { opacity: 1; background: color-mix(in srgb, var(--texte) 10%, transparent); }
+.sup-nom { font-weight: 800; font-size: 1.2rem; overflow-wrap: anywhere; }
+.sup-attention { font-weight: 700; color: #c62828; }
+[data-theme="sombre"] .sup-attention, [data-theme="neon"] .sup-attention, [data-theme="disco"] .sup-attention { color: #ff8a80; }
+.danger-btn { background: #c62828 !important; color: #fff !important; width: 100%; margin: 0.4rem 0; }
+#feuille-supprimer .btn { width: 100%; margin-top: 0.5rem; }

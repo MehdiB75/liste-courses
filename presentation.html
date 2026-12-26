@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Listamigo : la liste de courses partagée</title>
-  <meta name="description" content="La liste de courses qu’on remplit à plusieurs, en direct. Gratuite, sans pub, à installer en un appui.">
+  <meta name="description" content="La liste de courses qu’on remplit à plusieurs, en direct. Gratuite, à installer en un appui.">
   <meta name="theme-color" content="#6b2bd9">
   <!-- Aperçu joli quand on partage le lien sur WhatsApp -->
   <meta property="og:title" content="Listamigo">
-  <meta property="og:description" content="La liste de courses qu’on remplit à plusieurs, en direct. Gratuite, sans pub.">
+  <meta property="og:description" content="La liste de courses qu’on remplit à plusieurs, en direct. Gratuite.">
   <meta property="og:image" content="https://mehdib75.github.io/liste-courses/icon-512.png">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="logo-petit.svg" type="image/svg+xml">
@@ -21,6 +21,8 @@
     // Le navigateur peut proposer l'installation avant que nos modules soient chargés : on garde l'évènement
     window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); window.__invitationInstall = e; });
     // Lien de parrainage d'un ami (« ?parrain=… ») : gardé dans le téléphone jusqu'à la création du compte
+    // Provenance (?src=tiktok1 dans le lien d'une pub) : pour les statistiques anonymes
+    try { if (!localStorage.getItem("source")) { const q = new URLSearchParams(location.search); const src = (q.get("src") || q.get("utm_source") || "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 20); if (src) localStorage.setItem("source", src); } } catch (e) {}
     try { const p = new URLSearchParams(location.search).get("parrain"); if (/^[A-Za-z0-9]{6,128}$/.test(p || "")) localStorage.setItem("parrain", p); } catch (e) {}
   </script>
   <style>
@@ -55,6 +57,9 @@
     .atouts span { color: var(--doux); }
     .bas { text-align: center; }
     .bas .btn-principal { display: inline-block; color: #fff; background: linear-gradient(135deg, var(--rose), #ff5c3a); }
+    .qr-pc { display: none; margin: 1rem auto; max-width: 16rem; text-align: center; color: var(--doux); }
+    .qr-pc img { width: 200px; height: auto; }
+    @media (min-width: 800px) and (hover: hover) { .qr-pc { display: block; } }
     footer { padding: 1.5rem; text-align: center; color: var(--doux); font-size: 0.95rem; }
     :focus-visible { outline: 3px solid #ffbf47; outline-offset: 3px; }
   </style>
@@ -73,7 +78,7 @@
       <p id="aide-haut" class="aide" role="status" hidden></p>
       <a class="btn btn-second" href="./" data-t="ouvrir">Ouvrir dans le navigateur</a>
     </div>
-    <p class="gratuit" data-t="gratuit">100 % gratuite · sans pub · Android, iPhone et ordinateur</p>
+    <p class="gratuit" data-t="gratuit">100 % gratuite · Android, iPhone et ordinateur</p>
   </header>
 
   <main>
@@ -97,60 +102,64 @@
     <div class="bas">
       <button type="button" class="btn btn-principal installer" data-aide="aide-bas" data-t="installer" hidden>📲 Installer l’appli</button>
       <p id="aide-bas" class="aide" role="status" hidden></p>
+      <figure class="qr-pc"><img src="qr-code.png" alt="QR code" width="200" height="225"><figcaption data-t="qrPc">Sur ordinateur ? Scanne ce code avec ton téléphone pour l’installer.</figcaption></figure>
       <p data-t="installerTexte">Elle s’installe comme une vraie appli : icône sur l’écran d’accueil, plein écran, mises à jour automatiques.</p>
     </div>
   </main>
-  <footer data-t="pied">Listamigo · gratuite et sans publicité</footer>
+  <footer><span data-t="pied">Listamigo · gratuite</span> · <a href="confidentialite.html" data-t="confid">Confidentialité</a></footer>
 
   <script type="module">
-    import { preparerInstallation } from "./installer.js?v=21";
+    import { preparerInstallation } from "./installer.js?v=25";
+    import { chargerCloudflare, retenirProvenance } from "./stats.js?v=25";
+    retenirProvenance();
+    chargerCloudflare();
     const TEXTES = {
       fr: { langue: "Langue", accroche: "La liste de courses qu’on remplit à plusieurs, en direct.", installer: "📲 Installer l’appli", ouvrir: "Ouvrir dans le navigateur",
-        gratuit: "100 % gratuite · sans pub · Android, iPhone et ordinateur", c1: "Rangée par rayons", c2: "Une recette, ses ingrédients", c3: "Avec ou sans compte",
+        gratuit: "100 % gratuite · Android, iPhone et ordinateur", c1: "Rangée par rayons", c2: "Une recette, ses ingrédients", c3: "Avec ou sans compte",
         pourquoi: "Pourquoi elle va vous plaire", a1t: "👨‍👩‍👧 Partagée en direct", a1: "Ce que l’un ajoute apparaît aussitôt sur le téléphone de l’autre.",
         a2t: "🥦 Rayons automatiques", a2: "Les articles se rangent dans l’ordre du magasin, avec leur emoji.",
         a3t: "🍳 Recettes", a3: "Tape « gratin dauphinois » : la recette et ses ingrédients arrivent dans une liste.",
         a4t: "🛒 Mode magasin", a4: "Gros texte, écran toujours allumé, ce qui est pris passe en bas.",
         a5t: "📡 Marche sans réseau", a5: "Au fond du magasin, sans réseau : tout est envoyé au retour du réseau.",
         a6t: "🔒 Privée", a6: "Seules les personnes invitées voient la liste.",
-        installerTitre: "L’installer en 10 secondes", installerTexte: "Elle s’installe comme une vraie appli : icône sur l’écran d’accueil, plein écran, mises à jour automatiques.",
-        pied: "Listamigo · gratuite et sans publicité",
+        installerTitre: "L’installer en 10 secondes", qrPc: "Sur ordinateur ? Scanne ce code avec ton téléphone pour l’installer.", installerTexte: "Elle s’installe comme une vraie appli : icône sur l’écran d’accueil, plein écran, mises à jour automatiques.",
+        pied: "Listamigo · gratuite", confid: "Confidentialité",
         installerAideIOS: "Sur iPhone : appuie sur Partager (le carré avec une flèche), puis « Sur l’écran d’accueil ».",
         installerAideAutre: "Ouvre cette page dans Chrome, puis menu ⋮ > « Installer l’application » (ou « Ajouter à l’écran d’accueil »)." },
       en: { langue: "Language", accroche: "The shopping list you fill in together, live.", installer: "📲 Install the app", ouvrir: "Open in the browser",
-        gratuit: "100% free · no ads · Android, iPhone and computer", c1: "Sorted by aisle", c2: "A recipe and its ingredients", c3: "With or without an account",
+        gratuit: "100% free · Android, iPhone and computer", c1: "Sorted by aisle", c2: "A recipe and its ingredients", c3: "With or without an account",
         pourquoi: "Why you’ll love it", a1t: "👨‍👩‍👧 Shared live", a1: "What one person adds shows up instantly on the other’s phone.",
         a2t: "🥦 Automatic aisles", a2: "Items sort themselves in store order, with their emoji.",
         a3t: "🍳 Recipes", a3: "Type “potato gratin”: the recipe and its ingredients land in a list.",
         a4t: "🛒 Store mode", a4: "Big text, screen always on, ticked items move to the bottom.",
         a5t: "📡 Works offline", a5: "No signal at the back of the store? Everything syncs when you’re back online.",
         a6t: "🔒 Private", a6: "Only invited people can see the list.",
-        installerTitre: "Install it in 10 seconds", installerTexte: "It installs like a real app: home screen icon, full screen, automatic updates.",
-        pied: "Listamigo · free and ad-free",
+        installerTitre: "Install it in 10 seconds", qrPc: "On a computer? Scan this code with your phone to install it.", installerTexte: "It installs like a real app: home screen icon, full screen, automatic updates.",
+        pied: "Listamigo · free", confid: "Privacy",
         installerAideIOS: "On iPhone: tap Share (the square with an arrow), then “Add to Home Screen”.",
         installerAideAutre: "Open this page in Chrome, then menu ⋮ > “Install app” (or “Add to Home screen”)." },
       es: { langue: "Idioma", accroche: "La lista de la compra que se rellena entre varios, en directo.", installer: "📲 Instalar la app", ouvrir: "Abrir en el navegador",
-        gratuit: "100 % gratis · sin anuncios · Android, iPhone y ordenador", c1: "Ordenada por pasillos", c2: "Una receta y sus ingredientes", c3: "Con o sin cuenta",
+        gratuit: "100 % gratis · Android, iPhone y ordenador", c1: "Ordenada por pasillos", c2: "Una receta y sus ingredientes", c3: "Con o sin cuenta",
         pourquoi: "Por qué te va a gustar", a1t: "👨‍👩‍👧 Compartida en directo", a1: "Lo que uno añade aparece al instante en el teléfono del otro.",
         a2t: "🥦 Pasillos automáticos", a2: "Los artículos se ordenan como en la tienda, con su emoji.",
         a3t: "🍳 Recetas", a3: "Escribe «tortilla de patatas»: la receta y sus ingredientes llegan a una lista.",
         a4t: "🛒 Modo tienda", a4: "Texto grande, pantalla siempre encendida, lo cogido pasa abajo.",
         a5t: "📡 Funciona sin conexión", a5: "¿Sin cobertura en la tienda? Todo se envía al volver la conexión.",
         a6t: "🔒 Privada", a6: "Solo las personas invitadas ven la lista.",
-        installerTitre: "Instálala en 10 segundos", installerTexte: "Se instala como una app de verdad: icono en la pantalla de inicio, pantalla completa, actualizaciones automáticas.",
-        pied: "Listamigo · gratis y sin publicidad",
+        installerTitre: "Instálala en 10 segundos", qrPc: "¿En el ordenador? Escanea este código con tu móvil para instalarla.", installerTexte: "Se instala como una app de verdad: icono en la pantalla de inicio, pantalla completa, actualizaciones automáticas.",
+        pied: "Listamigo · gratis", confid: "Privacidad",
         installerAideIOS: "En iPhone: pulsa Compartir (el cuadrado con una flecha) y luego «Añadir a pantalla de inicio».",
         installerAideAutre: "Abre esta página en Chrome y luego menú ⋮ > «Instalar aplicación» (o «Añadir a pantalla de inicio»)." },
       ca: { langue: "Idioma", accroche: "La llista de la compra que s’omple entre diversos, en directe.", installer: "📲 Instal·la l’app", ouvrir: "Obre al navegador",
-        gratuit: "100 % gratuïta · sense anuncis · Android, iPhone i ordinador", c1: "Ordenada per passadissos", c2: "Una recepta i els seus ingredients", c3: "Amb compte o sense",
+        gratuit: "100 % gratuïta · Android, iPhone i ordinador", c1: "Ordenada per passadissos", c2: "Una recepta i els seus ingredients", c3: "Amb compte o sense",
         pourquoi: "Per què t’agradarà", a1t: "👨‍👩‍👧 Compartida en directe", a1: "El que un afegeix apareix a l’instant al telèfon de l’altre.",
         a2t: "🥦 Passadissos automàtics", a2: "Els articles s’ordenen com a la botiga, amb el seu emoji.",
         a3t: "🍳 Receptes", a3: "Escriu «escalivada»: la recepta i els ingredients arriben a una llista.",
         a4t: "🛒 Mode botiga", a4: "Text gran, pantalla sempre encesa, el que ja tens passa a baix.",
         a5t: "📡 Funciona sense connexió", a5: "Sense cobertura a la botiga? Tot s’envia quan torna la connexió.",
         a6t: "🔒 Privada", a6: "Només les persones convidades veuen la llista.",
-        installerTitre: "Instal·la-la en 10 segons", installerTexte: "S’instal·la com una app de veritat: icona a la pantalla d’inici, pantalla completa, actualitzacions automàtiques.",
-        pied: "Listamigo · gratuïta i sense publicitat",
+        installerTitre: "Instal·la-la en 10 segons", qrPc: "A l’ordinador? Escaneja aquest codi amb el mòbil per instal·lar-la.", installerTexte: "S’instal·la com una app de veritat: icona a la pantalla d’inici, pantalla completa, actualitzacions automàtiques.",
+        pied: "Listamigo · gratuïta", confid: "Privacitat",
         installerAideIOS: "A l’iPhone: prem Comparteix (el quadrat amb una fletxa) i després «Afegeix a la pantalla d’inici».",
         installerAideAutre: "Obre aquesta pàgina a Chrome i després menú ⋮ > «Instal·la l’aplicació» (o «Afegeix a la pantalla d’inici»)." },
     };

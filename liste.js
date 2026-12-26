@@ -1,18 +1,20 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, waitForPendingWrites,
   doc, collection, setDoc, updateDoc, addDoc, deleteDoc, onSnapshot, query, orderBy, limit, where,
+  getDoc, getDocs, writeBatch,
   arrayUnion, arrayRemove, deleteField }
   from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { firebaseConfig } from "./firebase-config.js?v=21";
-import { LANGUES, langue, changerLangue, t, appliquerTextes } from "./langues.js?v=21";
-import { RAYONS, classer, ordreRayon, emojiRayon } from "./catalogue.js?v=21";
-import { activerGlisser } from "./glisser.js?v=21";
-import { changerModeMagasin, modeMagasinActif, modeMagasinMemorise } from "./magasin.js?v=21";
-import { preparerRecettes } from "./recette.js?v=21";
-import { preparerRecompenses, coursesFinies, recetteUtilisee, verifierDefi, themesGagnes, profilPret } from "./recompenses.js?v=21";
-import { preparerInstallation } from "./installer.js?v=21";
-import { preparerConnexion, preparerCompte, changerPrenomCompte, avantChangementDeCompte, prenomGoogle } from "./compte.js?v=21";
+import { firebaseConfig } from "./firebase-config.js?v=25";
+import { LANGUES, langue, changerLangue, t, appliquerTextes } from "./langues.js?v=25";
+import { RAYONS, classer, ordreRayon, emojiRayon } from "./catalogue.js?v=25";
+import { activerGlisser } from "./glisser.js?v=25";
+import { changerModeMagasin, modeMagasinActif, modeMagasinMemorise } from "./magasin.js?v=25";
+import { preparerRecettes } from "./recette.js?v=25";
+import { compter, retenirProvenance, chargerCloudflare, preparerStats } from "./stats.js?v=25";
+import { preparerRecompenses, coursesFinies, recetteUtilisee, verifierDefi, themesGagnes, profilPret } from "./recompenses.js?v=25";
+import { preparerInstallation } from "./installer.js?v=25";
+import { preparerConnexion, preparerCompte, changerPrenomCompte, avantChangementDeCompte, prenomGoogle } from "./compte.js?v=25";
 
 const $ = (id) => document.getElementById(id);
 const SECTIONS = ["config", "connexion", "acces-refuse", "accueil", "prenom-zone", "liste", "recettes", "compte"];
@@ -72,6 +74,8 @@ const parametres = new URLSearchParams(location.search);
 let listeId = parametres.get("liste") || "";
 // Lien de parrainage (« ?parrain=… ») : on le garde jusqu'à la création du compte (voir recompenses.js)
 if (/^[A-Za-z0-9]{6,128}$/.test(parametres.get("parrain") || "")) ecrire("parrain", parametres.get("parrain"));
+retenirProvenance();   // statistiques anonymes : d'où vient la personne (pub TikTok…)
+chargerCloudflare();
 let abonnementsActifs = false;
 
 // ---------- Langue ----------
@@ -80,29 +84,38 @@ const aRafraichir = [];
 function surChangementDeLangue(fn) { aRafraichir.push(fn); }
 
 // ---------- Thèmes ----------
-// Le bouton fait défiler les thèmes. Les couleurs de chaque thème sont dans liste.css.
+// Le bouton 🎨 de l'en-tête (et celui des Réglages) ouvre le choix des thèmes, avec un aperçu des couleurs.
+// Les couleurs de chaque thème sont dans liste.css.
+// Pour ajouter un thème : une ligne ici, ses couleurs dans liste.css, son nom (theme_xxx) dans langues.js.
+//  - sans marque : ouvert à tous (invités compris) ;
+//  - membre: true : avantage du compte ;
+//  - recompense: true : se gagne (voir recompenses.js), « comment » dit comment.
 const THEMES = [
   { code: "fun", icone: "🎉", couleur: "#6b2bd9" },
-  { code: "nature", icone: "🌿", couleur: "#2f6b3a", membre: true },
   { code: "sombre", icone: "🌙", couleur: "#14121c" },
+  { code: "nature", icone: "🌿", couleur: "#2f6b3a", membre: true },
   { code: "disco", icone: "🪩", couleur: "#1a0633", membre: true },
-  { code: "ocean", icone: "🌊", couleur: "#0b6e99", recompense: true },    // gagné par le parrainage
-  { code: "bonbon", icone: "🍬", couleur: "#ff7eb6", recompense: true },   // gagné par le défi de coloc
+  { code: "barcelone", icone: "☀️", couleur: "#1f5fbf", membre: true },
+  { code: "paris", icone: "🗼", couleur: "#0b1f4d", membre: true },
+  { code: "cafe", icone: "☕", couleur: "#4b3226", membre: true },
+  { code: "neon", icone: "⚡", couleur: "#0b0b12", membre: true },
+  { code: "retro", icone: "📻", couleur: "#8c3b1e", membre: true },
+  { code: "minimal", icone: "◻️", couleur: "#111111", membre: true },
+  { code: "ocean", icone: "🌊", couleur: "#0b6e99", recompense: true, comment: "themeParrainage" },
+  { code: "bonbon", icone: "🍬", couleur: "#ff7eb6", recompense: true, comment: "themeColoc" },
 ];
-// Les thèmes marqués « membre: true » sont un avantage du compte : invités et visiteurs ont Fun et Sombre.
-// Pour ajouter un thème : une ligne ici, ses couleurs dans liste.css, son nom (theme_xxx) dans langues.js.
-// Les thèmes « recompense: true » se gagnent (voir recompenses.js).
-const themesPermis = () => THEMES.filter((th) =>
-  th.recompense ? estMembre && themesGagnes().has(th.code) : estMembre || !th.membre);
+const themePermis = (th) => (th.recompense ? estMembre && themesGagnes().has(th.code) : estMembre || !th.membre);
+const themesPermis = () => THEMES.filter(themePermis);
 function verifierTheme() {
   const th = themeActuel();
   const enAttente = th.recompense && estMembre && !profilPret();   // mes thèmes gagnés ne sont pas encore chargés
-  if (!enAttente && !themesPermis().includes(th)) {
+  if (!enAttente && !themePermis(th)) {
     document.documentElement.dataset.theme = "fun";
     ecrire("theme", "fun");
   }
   $("themes-reserves").hidden = estMembre;
   afficherTheme();
+  if ($("feuille-themes").open) afficherChoixThemes();
 }
 function themeActuel() { return THEMES.find((th) => th.code === document.documentElement.dataset.theme) || THEMES[0]; }
 function afficherTheme() {
@@ -115,17 +128,56 @@ function afficherTheme() {
   $("theme").setAttribute("aria-label", t("themeBouton", { nom }));
   document.querySelector('meta[name="theme-color"]').content = th.couleur;
 }
+function choisirTheme(th) {
+  document.documentElement.dataset.theme = th.code;
+  ecrire("theme", th.code);
+  afficherTheme();
+  afficherChoixThemes();
+  annoncer(t("themeChoisi", { nom: t("theme_" + th.code) }));
+}
+// Le choix des thèmes : un aperçu (en-tête, carte, bouton) dans les couleurs de chaque thème
+function afficherChoixThemes() {
+  const actuel = themeActuel();
+  $("themes-liste").replaceChildren(...THEMES.map((th) => {
+    const li = document.createElement("li");
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "theme-choix";
+    const ok = themePermis(th);
+    b.classList.toggle("verrou", !ok);
+    b.setAttribute("aria-pressed", String(th === actuel));
+    const apercu = document.createElement("span");
+    apercu.className = "apercu";
+    apercu.dataset.theme = th.code;   // les couleurs du thème s'appliquent à l'aperçu seulement
+    apercu.setAttribute("aria-hidden", "true");
+    apercu.innerHTML = '<span class="apercu-entete"></span><span class="apercu-carte"><i></i><i></i></span><span class="apercu-btn"></span>';
+    const nom = document.createElement("strong");
+    nom.textContent = (ok ? th.icone : "🔒") + " " + t("theme_" + th.code);
+    const info = document.createElement("span");
+    info.className = "petit";
+    info.textContent = th === actuel ? t("themeActif") : ok ? "" : t(th.comment || "themeCompte");
+    info.hidden = !info.textContent;
+    b.append(apercu, nom, info);
+    b.addEventListener("click", () => {
+      if (ok) { choisirTheme(th); return; }
+      // Verrouillé : on montre comment l'obtenir
+      if (!entree) return;
+      fermerFeuille("feuille-themes");
+      montrer("compte");
+      if (th.recompense) { $("recompenses").open = true; $("recompenses").scrollIntoView({ block: "start" }); }
+      else if (!estMembre) $("devenir-membre").scrollIntoView({ block: "start" });
+    });
+    li.append(b);
+    return li;
+  }));
+}
+function ouvrirChoixThemes() { afficherChoixThemes(); ouvrirFeuille("feuille-themes"); }
 function preparerThemes() {
   afficherTheme();
   surChangementDeLangue(afficherTheme);
-  $("theme").addEventListener("click", () => {
-    const permis = themesPermis();
-    const suivant = permis[(permis.indexOf(themeActuel()) + 1) % permis.length];
-    document.documentElement.dataset.theme = suivant.code;
-    ecrire("theme", suivant.code);
-    afficherTheme();
-    annoncer(t("themeChoisi", { nom: t("theme_" + suivant.code) }));
-  });
+  surChangementDeLangue(() => { if ($("feuille-themes").open) afficherChoixThemes(); });
+  $("theme").addEventListener("click", ouvrirChoixThemes);
+  $("palette").addEventListener("click", ouvrirChoixThemes);
 }
 
 function preparerLangues() {
@@ -342,7 +394,8 @@ async function entrer() {
   avantChangementDeCompte(noterPourTransfert);
   majPrenomAffiche();
   preparerRecettesV14();
-  preparerRecompenses({ db, utilisateur, estMembre, pop, surChangementDeLangue,
+  preparerStats(db, utilisateur, estMembre);
+  preparerRecompenses({ compter, db, utilisateur, estMembre, pop, surChangementDeLangue,
     listeOuverte: () => (listeId && infosListe.membres ? infosListe : null),
     surThemes: () => { verifierTheme(); } });
   abonnerFavoris();
@@ -440,7 +493,13 @@ function montrerAccueil() {
     const a = document.createElement("a");
     a.href = "?liste=" + l.id;
     a.textContent = l.titre;
-    li.append(a);
+    const suppr = document.createElement("button");
+    suppr.type = "button";
+    suppr.className = "suppr-liste";
+    suppr.textContent = "🗑️";
+    suppr.setAttribute("aria-label", t("supprimerListe") + " : " + l.titre);
+    suppr.addEventListener("click", () => ouvrirSuppression(l.id));
+    li.append(a, suppr);
     return li;
   }));
   montrer("accueil");
@@ -483,11 +542,12 @@ $("choix-liste").addEventListener("change", () => {
 });
 
 // Quitter la liste : je ne suis plus participant (elle n'est pas supprimée pour les autres)
-$("oublier").addEventListener("click", async () => {
-  const restantes = mesListes().filter((l) => l.id !== listeId);
-  const retiree = mesListes().find((l) => l.id === listeId);
+$("oublier").addEventListener("click", () => quitterListe(listeId));
+async function quitterListe(id) {
+  const restantes = mesListes().filter((l) => l.id !== id);
+  const retiree = mesListes().find((l) => l.id === id);
   // Hors ligne, l'écriture attend le réseau : on n'attend pas sa réponse (elle partira au retour du réseau)
-  const ecriture = updateDoc(doc(db, "listes", listeId), { membres: arrayRemove(utilisateur.uid), ["noms." + utilisateur.uid]: deleteField() });
+  const ecriture = updateDoc(doc(db, "listes", id), { membres: arrayRemove(utilisateur.uid), ["noms." + utilisateur.uid]: deleteField() });
   try {
     if (navigator.onLine) await avecDelai(ecriture);
     else ecriture.catch((e) => console.warn(e));
@@ -498,6 +558,91 @@ $("oublier").addEventListener("click", async () => {
   popApresChargement("popQuitter", { titre: retiree ? retiree.titre : titreActuel }, "retrait");
   if (restantes.length) { ecrire("derniereListe", restantes[0].id); allerA(restantes[0].id); }
   else { effacer("derniereListe"); allerA(""); }
+}
+
+// ---------- Supprimer une liste (pour tout le monde) ----------
+// Seul le créateur (« proprietaire ») peut le faire. Une ancienne liste sans créateur :
+// un de ses participants la réserve d'abord (il en devient le créateur), puis la supprime.
+// Les articles et l'historique sont effacés avant la liste (après, plus personne n'y aurait accès).
+let suppression = null;   // { id, d } : la liste affichée dans la feuille
+async function ouvrirSuppression(id) {
+  fermerMenu();
+  suppression = null;
+  $("sup-quitter").dataset.id = id;
+  const titreLocal = (mesListes().find((l) => l.id === id) || {}).titre || titreActuel;
+  $("sup-nom").textContent = "« " + titreLocal + " »";
+  $("sup-ok").hidden = true; $("sup-refus").hidden = true; $("sup-quitter").hidden = true;
+  $("sup-chargement").hidden = false;
+  $("sup-chargement").textContent = t("supChargement");
+  $("sup-confirmer").disabled = false;
+  ouvrirFeuille("feuille-supprimer");
+  if (!navigator.onLine) { $("sup-chargement").textContent = t("supHorsLigne"); return; }
+  try {
+    const snap = await avecDelai(getDoc(doc(db, "listes", id)));
+    if (!snap.exists()) { $("sup-chargement").textContent = t("listeSupprimee"); return; }
+    const d = snap.data();
+    const proprio = d.proprietaire || "";
+    const moiDedans = (d.membres || []).includes(utilisateur.uid);
+    const noms = d.noms || {};
+    $("sup-chargement").hidden = true;
+    $("sup-nom").textContent = "« " + (d.titre || titreLocal) + " »";
+    if (proprio === utilisateur.uid || (!proprio && moiDedans)) {
+      const articles = await avecDelai(getDocs(collection(db, "listes", id, "articles")));
+      const listeNoms = (d.membres || []).map((u) => u === utilisateur.uid ? t("toi") : (noms[u] || "?"));
+      $("sup-participants").textContent = t("supParticipants", { n: listeNoms.length, noms: listeNoms.join(", ") });
+      $("sup-articles").textContent = t("supArticles", { n: articles.size });
+      $("sup-ok").hidden = false;
+      suppression = { id, d };
+    } else {
+      $("sup-refus").textContent = t("supPasCreateur", { nom: noms[proprio] || t("quelquun") });
+      $("sup-refus").hidden = false;
+      $("sup-quitter").hidden = !moiDedans;
+    }
+  } catch (e) {
+    console.error(e);
+    $("sup-chargement").textContent = e.message === "delai" ? t("supHorsLigne") : expliquer(e);
+  }
+}
+$("supprimer-liste").addEventListener("click", () => ouvrirSuppression(listeId));
+$("sup-annuler").addEventListener("click", () => fermerFeuille("feuille-supprimer"));
+$("sup-quitter").addEventListener("click", () => { const s = suppression; fermerFeuille("feuille-supprimer"); quitterListe(s ? s.id : $("sup-quitter").dataset.id); });
+$("sup-confirmer").addEventListener("click", async () => {
+  if (!suppression) return;
+  const { id, d } = suppression;
+  if (!navigator.onLine) { $("sup-chargement").hidden = false; $("sup-chargement").textContent = t("supHorsLigne"); return; }
+  $("sup-confirmer").disabled = true;
+  $("sup-confirmer").textContent = t("supEnCours");
+  const refL = doc(db, "listes", id);
+  try {
+    // Ancienne liste sans créateur : je la réserve et j'en deviens le créateur (permis aux participants)
+    if (!d.proprietaire) {
+      await avecDelai(updateDoc(refL, { proprietaire: utilisateur.uid, ouverte: false, code: d.code || nouveauCode(), maj: Date.now() }));
+    }
+    for (const sous of ["articles", "journal"]) {
+      const docs = (await avecDelai(getDocs(collection(db, "listes", id, sous)))).docs;
+      for (let i = 0; i < docs.length; i += 400) {
+        const lot = writeBatch(db);
+        docs.slice(i, i + 400).forEach((x) => lot.delete(x.ref));
+        await avecDelai(lot.commit(), 15000);
+      }
+    }
+    await avecDelai(deleteDoc(refL));
+  } catch (e) {
+    console.error(e);
+    $("sup-confirmer").disabled = false;
+    $("sup-confirmer").textContent = t("supConfirmer");
+    $("sup-chargement").hidden = false;
+    $("sup-chargement").textContent = e.message === "delai" ? t("supHorsLigne") : expliquer(e);
+    return;
+  }
+  fermerFeuille("feuille-supprimer");
+  const restantes = mesListes().filter((l) => l.id !== id);
+  sauverListes(restantes);
+  popApresChargement("popSupprimee", { titre: d.titre || "" }, "retrait");
+  if (lire("derniereListe") === id) effacer("derniereListe");
+  if (id !== listeId && !$("accueil").hidden) { montrerAccueil(); pop(t("popSupprimee", { titre: d.titre || "" }), "retrait"); return; }
+  if (restantes.length) { ecrire("derniereListe", restantes[0].id); allerA(restantes[0].id); }
+  else allerA("");
 });
 
 $("ouvrir").addEventListener("submit", (e) => {
@@ -527,6 +672,58 @@ $("changer-prenom").addEventListener("click", () => {
   $("champ-prenom").focus();
 });
 
+// ---------- Feuilles (fenêtres qui montent du bas) et menu « ⋯ » ----------
+function ouvrirFeuille(id) {
+  const f = $(id);
+  if (!f.open) f.showModal();
+}
+function fermerFeuille(id) { if ($(id).open) $(id).close(); }
+document.querySelectorAll("dialog.feuille").forEach((f) => {
+  f.querySelectorAll(".fermer-feuille").forEach((b) => b.addEventListener("click", () => f.close()));
+  // Appui en dehors de la feuille (sur le fond assombri) : on ferme
+  f.addEventListener("click", (e) => { if (e.target === f) f.close(); });
+});
+function fermerMenu() {
+  $("menu-liste").hidden = true;
+  $("menu-btn").setAttribute("aria-expanded", "false");
+}
+$("menu-btn").addEventListener("click", (e) => {
+  e.stopPropagation();
+  const ouvert = $("menu-liste").hidden;
+  $("menu-liste").hidden = !ouvert;
+  $("menu-btn").setAttribute("aria-expanded", String(ouvert));
+});
+document.addEventListener("click", (e) => { if (!e.target.closest(".menu-zone")) fermerMenu(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") fermerMenu(); });
+// Les actions du menu le referment (sauf le choix de liste)
+$("menu-liste").addEventListener("click", (e) => { if (e.target.closest(".menu-item")) setTimeout(fermerMenu); });
+$("partager-btn").addEventListener("click", () => ouvrirFeuille("feuille-partager"));
+// QR code de l'appli (Compte) : ouvre la page de présentation, compté comme « source_qr »
+const LIEN_APPLI = new URL("presentation.html?src=qr", location.href).href;
+$("montrer-qr").addEventListener("click", () => ouvrirFeuille("feuille-qr"));
+$("qr-partager").addEventListener("click", async () => {
+  const lien = LIEN_APPLI.replace("src=qr", "src=lien");
+  if (navigator.share) {
+    try { await navigator.share({ title: "Listamigo", url: lien }); return; }
+    catch (e) { if (e.name === "AbortError") return; }
+  }
+  try { await navigator.clipboard.writeText(lien); pop(t("lienCopie")); annoncer(t("lienCopie")); }
+  catch (e) { window.prompt("", lien); }
+});
+$("voir-activite").addEventListener("click", () => {
+  $("d-activite").open = true;
+  $("d-activite").scrollIntoView({ behavior: "smooth", block: "start" });
+});
+function montrerOptionsAjout(montrer) {
+  $("ajout-plus").hidden = !montrer;
+  $("ajout-options").hidden = montrer;
+  $("ajout-options").setAttribute("aria-expanded", String(montrer));
+}
+$("ajout-options").addEventListener("click", () => { montrerOptionsAjout(true); $("precision").focus(); });
+// L'astuce du glissement : affichée jusqu'à ce qu'on la ferme
+$("astuce").hidden = lire("astuce-vue") === "1";
+$("astuce-fermer").addEventListener("click", () => { ecrire("astuce-vue", "1"); $("astuce").hidden = true; });
+
 // ---------- La liste, en direct ----------
 function ouvrirListe() {
   montrer("liste");
@@ -549,7 +746,15 @@ function ouvrirListe() {
   // Titre, participants, lien d'invitation
   let jeRejoins = false;
   onSnapshot(refListe, (snap) => {
-    if (!snap.exists()) return;   // hors ligne, liste jamais ouverte ici : on attend le réseau
+    if (!snap.exists()) {
+      if (snap.metadata && snap.metadata.fromCache) return;   // hors ligne, liste jamais ouverte ici : on attend le réseau
+      // La liste n'existe plus : son créateur l'a supprimée
+      if (lire("derniereListe") === listeId) effacer("derniereListe");
+      sauverListes(mesListes().filter((l) => l.id !== listeId));
+      $("refus-texte").textContent = t("listeSupprimee");
+      montrer("acces-refuse");
+      return;
+    }
     const d = snap.data();
     infosListe = d;
     verifierDefi(d);   // défi de coloc
@@ -603,11 +808,7 @@ function ouvrirListe() {
   });
   $("titre").addEventListener("keydown", (e) => { if (e.key === "Enter") $("titre").blur(); });
 
-  // Articles
-  // Chaque ligne (<li>) contient :
-  //  - deux fonds colorés, visibles quand on glisse la carte (cocher à droite, supprimer à gauche) ;
-  //  - la carte : case à cocher, emoji, nom, avatar, quantité, Modifier, Retirer.
-  // Les lignes sont rangées par rayon (voir ranger()).
+  // Articles (les lignes sont rangées par rayon, voir ranger())
   const lignes = new Map();
   const avecQte = (nom, qte) => (qte > 1 ? `${nom} ×${qte}` : nom);
   // « Lait » + « demi-écrémé » → « Lait (demi-écrémé) »
@@ -688,6 +889,9 @@ function ouvrirListe() {
     majRetirerCoches();
   });
 
+  // Chaque ligne (<li>) contient :
+  //  - deux fonds colorés, visibles quand on glisse la carte (cocher à droite, supprimer à gauche) ;
+  //  - la carte : case à cocher, puis un bouton (emoji, nom, précision, quantité) qui ouvre la fiche de l'article.
   function creerLigne(id, d) {
     const li = element("li", "ligne");
     const fondCocher = element("div", "fond fond-droite");
@@ -696,82 +900,24 @@ function ouvrirListe() {
     const case_ = document.createElement("input");
     case_.type = "checkbox";
     case_.id = "a-" + id;
+    const ouvrir = element("button", "ouvrir");   // appui = modifier, quantité, retirer
+    ouvrir.type = "button";
     const emoji = element("span", "emoji");
     emoji.setAttribute("aria-hidden", "true");
-    const etiquette = element("label", "nom");
-    etiquette.htmlFor = case_.id;
-    const champ = element("input", "champ-nom");   // champ de modification, caché au départ
-    champ.type = "text";
-    champ.maxLength = 80;
-    champ.hidden = true;
+    const etiquette = element("span", "nom");
     const detail = element("span", "detail");       // la précision, sous le nom
-    const textes = element("div", "textes");
+    const textes = element("span", "textes");
     textes.append(etiquette, detail);
-    const champPrecision = element("input", "champ-precision");
-    champPrecision.type = "text";
-    champPrecision.maxLength = 60;
-    champPrecision.hidden = true;
-    champPrecision.setAttribute("list", "suggestions-precision");
+    const pastille = element("span", "pastille-qte");
+    ouvrir.append(emoji, textes, pastille);
     const avatar = creerAvatar("");
-    const qte = menuQuantite("q-" + id);
-    const modifier = element("button", "modifier");
-    modifier.type = "button";
-    const retirer = element("button", "retirer");
-    retirer.type = "button";
-    const actions = element("div", "actions");
-    actions.append(zoneQuantite(qte), modifier, retirer);
-    carte.append(case_, emoji, textes, champ, avatar, champPrecision, actions);
+    carte.append(case_, ouvrir, avatar);
     li.append(fondCocher, fondSupprimer, carte);
     li.donnees = d;
-    li.enModification = false;
-    li.parts = { fondCocher, fondSupprimer, case_, emoji, etiquette, detail, textes, champ, champPrecision, avatar, qte, modifier, retirer };
+    li.parts = { fondCocher, fondSupprimer, case_, ouvrir, emoji, etiquette, detail, textes, pastille, avatar };
 
     case_.addEventListener("change", () => cocher(id, case_.checked));
-
-    qte.addEventListener("change", async () => {
-      const n = Number(qte.value);
-      const nomComplet = complet(li.donnees.nom, li.donnees.precision);
-      pop(t("popQte", { nom: nomComplet, qte: n }), "modif");
-      annoncer(t("annonceQte", { nom: nomComplet, qte: n }));
-      await Promise.all([updateDoc(doc(refArticles, id), { qte: n }), noter("quantite", avecQte(nomComplet, n))]);
-    });
-
-    // Modifier : 1er clic = ouvrir le champ, 2e clic (ou Entrée) = enregistrer, Échap = annuler
-    const ouvrirModif = () => {
-      li.enModification = true;
-      champ.value = li.donnees.nom;
-      champPrecision.value = li.donnees.precision || "";
-      majLigne(li);
-      champ.focus();
-      champ.select();
-    };
-    const fermerModif = () => { li.enModification = false; majLigne(li); modifier.focus(); };
-    const enregistrer = async () => {
-      const ancien = complet(li.donnees.nom, li.donnees.precision);
-      const nom = champ.value.trim();
-      const precision = champPrecision.value.trim();
-      fermerModif();
-      if (!nom) return;
-      const nouveau = complet(nom, precision);
-      if (nouveau === ancien) return;
-      li.donnees = { ...li.donnees, nom, precision };
-      majLigne(li);
-      ranger();   // le nouveau nom peut changer de rayon
-      retenir([nom]);
-      retenirPrecision(precision);
-      pop(t("popModif", { nom: nouveau }), "modif");
-      annoncer(t("annonceModif", { ancien, nom: nouveau }));
-      await Promise.all([updateDoc(doc(refArticles, id), { nom, precision }), noter("modification", nouveau, ancien)]);
-    };
-    modifier.addEventListener("click", () => (li.enModification ? enregistrer() : ouvrirModif()));
-    const clavier = (e) => {
-      if (e.key === "Enter") { e.preventDefault(); enregistrer(); }
-      if (e.key === "Escape") fermerModif();
-    };
-    champ.addEventListener("keydown", clavier);
-    champPrecision.addEventListener("keydown", clavier);
-
-    retirer.addEventListener("click", () => supprimer(id, complet(li.donnees.nom, li.donnees.precision)));
+    ouvrir.addEventListener("click", () => ouvrirArticle(id));
 
     // Glisser : à droite = cocher / décocher, à gauche = supprimer
     activerGlisser(carte, {
@@ -786,29 +932,73 @@ function ouvrirListe() {
   function majLigne(li) {
     const d = li.donnees;
     const p = li.parts;
-    li.querySelector(".qte-texte").textContent = t("qteCourt");
+    const qte = d.qte || 1;
     p.case_.checked = !!d.fait;
+    p.case_.setAttribute("aria-label", complet(d.nom, d.precision));
     p.emoji.textContent = classer(d.nom).emoji;
     p.etiquette.textContent = d.nom;
     p.detail.textContent = d.precision || "";
     p.detail.hidden = !d.precision;
-    p.textes.hidden = li.enModification;
-    p.champ.hidden = !li.enModification;
-    p.champPrecision.hidden = !li.enModification;
-    p.champ.setAttribute("aria-label", t("nomArticle"));
-    p.champPrecision.setAttribute("aria-label", t("precision"));
-    p.champPrecision.placeholder = t("precisionExemple");
+    p.pastille.textContent = "×" + qte;
+    p.pastille.hidden = qte <= 1;
+    p.ouvrir.setAttribute("aria-label", t("modifierNom", { nom: avecQte(complet(d.nom, d.precision), qte) }));
     majAvatar(p.avatar, d.par);
-    p.qte.value = String(d.qte || 1);
-    p.qte.setAttribute("aria-label", t("quantiteDe", { nom: complet(d.nom, d.precision) }));
-    p.modifier.textContent = li.enModification ? t("enregistrer") : t("modifier");
-    p.modifier.setAttribute("aria-label", li.enModification ? t("enregistrer") : t("modifierNom", { nom: d.nom }));
-    p.retirer.textContent = t("retirer");
-    p.retirer.setAttribute("aria-label", t("retirerNom", { nom: d.nom }));
     p.fondCocher.textContent = d.fait ? t("glisserDecocher") : t("glisserCocher");
     p.fondSupprimer.textContent = t("glisserSupprimer");
     li.classList.toggle("fait", !!d.fait);
   }
+
+  // ----- La fiche d'un article (nom, précision, quantité, retirer) -----
+  let articleOuvert = null;
+  const qteFiche = $("fa-qte");
+  for (let n = 1; n <= QTE_MAX; n++) qteFiche.add(new Option(String(n), String(n)));
+  function ouvrirArticle(id) {
+    const li = lignes.get(id);
+    if (!li) return;
+    articleOuvert = id;
+    $("fa-nom").value = li.donnees.nom;
+    $("fa-precision").value = li.donnees.precision || "";
+    qteFiche.value = String(li.donnees.qte || 1);
+    ouvrirFeuille("feuille-article");
+  }
+  $("form-article").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const li = lignes.get(articleOuvert);
+    fermerFeuille("feuille-article");
+    if (!li) return;
+    const id = articleOuvert;
+    const nom = $("fa-nom").value.trim();
+    const precision = $("fa-precision").value.trim();
+    const qte = Number(qteFiche.value);
+    if (!nom) return;
+    const ancien = complet(li.donnees.nom, li.donnees.precision);
+    const nouveau = complet(nom, precision);
+    const ecritures = [];
+    if (nouveau !== ancien) {
+      li.donnees = { ...li.donnees, nom, precision };
+      retenir([nom]);
+      retenirPrecision(precision);
+      pop(t("popModif", { nom: nouveau }), "modif");
+      annoncer(t("annonceModif", { ancien, nom: nouveau }));
+      ecritures.push(updateDoc(doc(refArticles, id), { nom, precision }), noter("modification", nouveau, ancien));
+    }
+    if (qte !== (li.donnees.qte || 1)) {
+      li.donnees = { ...li.donnees, qte };
+      if (nouveau === ancien) pop(t("popQte", { nom: nouveau, qte }), "modif");
+      annoncer(t("annonceQte", { nom: nouveau, qte }));
+      ecritures.push(updateDoc(doc(refArticles, id), { qte }), noter("quantite", avecQte(nouveau, qte)));
+    }
+    if (!ecritures.length) return;
+    majLigne(li);
+    ranger();   // le nouveau nom peut changer de rayon
+    await Promise.all(ecritures);
+  });
+  $("fa-retirer").addEventListener("click", () => {
+    const li = lignes.get(articleOuvert);
+    fermerFeuille("feuille-article");
+    if (li) supprimer(articleOuvert, complet(li.donnees.nom, li.donnees.precision));
+  });
+
 
   // ----- Rayons : on range chaque ligne dans le groupe de son rayon -----
   // En mode magasin, les articles cochés partent dans un dernier groupe « Dans le panier ».
@@ -906,7 +1096,8 @@ function ouvrirListe() {
     $("ecran-allume").hidden = !(actif && ecranAllume);
     ranger();
   };
-  $("magasin").addEventListener("click", () => changerModeMagasin(!modeMagasinActif(), afficherMagasin));
+  $("magasin").addEventListener("click", () => { fermerMenu(); changerModeMagasin(!modeMagasinActif(), afficherMagasin); });
+  $("magasin-sortir").addEventListener("click", () => changerModeMagasin(false, afficherMagasin));
   surChangementDeLangue(() => afficherMagasin(modeMagasinActif(), !$("ecran-allume").hidden));
   changerModeMagasin(modeMagasinMemorise(), afficherMagasin);
 
@@ -937,6 +1128,7 @@ function ouvrirListe() {
     $("nouvel-article").value = "";
     $("precision").value = "";
     qteAjout.value = "1";
+    montrerOptionsAjout(false);
     $("nouvel-article").focus();
     retenir([nom]);
     retenirPrecision(precision);
