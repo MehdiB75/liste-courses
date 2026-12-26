@@ -1,3 +1,51 @@
+# Version 15 : connexion avec Google
+
+- **Continuer avec Google** sur l'écran de connexion : un appui pour créer son compte ou se connecter.
+  Le prénom est repris du compte Google (« Mehdi Benali » → « Mehdi »), modifiable dans « Compte ».
+- Un **invité** peut aussi passer à Google depuis « Compte », sans perdre ses listes ni ses favorites,
+  même si ce compte Google existe déjà.
+- Pareil avec un e-mail qui a déjà un compte : l'invité s'y connecte et emporte ses listes.
+- À activer dans Firebase : fournisseur **Google** (voir `LISEZMOI-COMPTES.md`, étape 1).
+- Fichiers chargés avec `?v=15`.
+
+---
+
+# Version 14 : comptes, mode invité et listes privées
+
+## Ce qui change pour l'utilisateur
+- **Écran de connexion** : se connecter, créer un compte (prénom, e-mail, mot de passe), mot de passe oublié,
+  ou **continuer en invité** sans compte.
+- **Membres** : listes illimitées, retrouvées sur tous leurs appareils, recettes IA.
+- **Invités** : 2 listes créées maximum, pas de recettes IA. Ils peuvent créer leur compte à tout moment
+  depuis « Compte » sans perdre leurs listes.
+- **Listes privées** : seuls les participants voient une liste. On invite quelqu'un avec le lien de
+  « Partager », qui contient un code secret. « Participants » montre qui a accès.
+- **Quitter une liste** remplace « Retirer de mes listes ».
+- **⭐ Favorites** : l'étoile à côté du titre enregistre la liste pour la recréer en un clic
+  (depuis l'accueil ou « Compte »).
+- **Barre du bas** : Listes, Recettes, Compte. Les recettes ont leur propre écran.
+  La langue, le thème et le prénom sont rangés dans « Compte » : l'en-tête est plus léger.
+
+## Comment c'est fait
+- `compte.js` (nouveau) : connexion, inscription, invité, passage invité → membre, déconnexion.
+- `liste.js` : démarrage après la connexion, « Mes listes » lues dans Firestore, invitations, favorites, barre du bas.
+- `firestore.rules` (nouveau) : les règles de sécurité à coller dans Firebase.
+- `recette.js` : envoie le jeton du compte au serveur. Les invités voient un message à la place.
+- Serveur `worker.js` : vérifie le jeton (membre connecté de ce projet Firebase).
+- Installation pas à pas : **`LISEZMOI-COMPTES.md`**.
+- Fichiers chargés avec `?v=14`.
+
+---
+
+# Version 13 : l'appli s'appelle « Shopping List »
+
+- Nouveau nom partout : icône du téléphone (manifest), onglet du navigateur, en-tête et page d'accueil,
+  dans les 4 langues (c'est un nom de marque, il ne se traduit pas).
+- En-tête ajusté pour que le nom tienne sur une ligne sur téléphone.
+- Fichiers chargés avec `?v=13`.
+
+---
+
 # Version 12 : autocomplétion des recettes
 
 ## Ce qui change pour l'utilisateur

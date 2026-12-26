@@ -1,6 +1,6 @@
 {
-  "name": "Liste de courses partagée",
-  "short_name": "Courses",
+  "name": "Shopping List",
+  "short_name": "Shopping List",
   "lang": "fr",
   "start_url": "./",
   "display": "standalone",

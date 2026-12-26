@@ -3,13 +3,15 @@
 // L'appel à l'IA passe par le petit serveur Cloudflare (dossier assistant-recettes-serveur) :
 // aucune clé ni secret n'est dans ce fichier.
 
-import { ADRESSE_RECETTES } from "./ia-config.js?v=12";
-import { langue, t } from "./langues.js?v=12";
-import { classer, normaliser } from "./catalogue.js?v=12";
-import { PLATS } from "./plats.js?v=12";
+import { ADRESSE_RECETTES } from "./ia-config.js?v=15";
+import { langue, t } from "./langues.js?v=15";
+import { classer, normaliser } from "./catalogue.js?v=15";
+import { PLATS } from "./plats.js?v=15";
 
 const $ = (id) => document.getElementById(id);
 let recette = null;   // la dernière fiche reçue
+
+let donnerJeton = async () => "";   // fourni par liste.js : le jeton du compte connecté
 
 async function demanderRecette(plat, personnes) {
   const controle = new AbortController();
@@ -17,7 +19,8 @@ async function demanderRecette(plat, personnes) {
   try {
     const reponse = await fetch(ADRESSE_RECETTES, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      // Le jeton prouve au serveur que la demande vient d'un membre connecté
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + await donnerJeton() },
       body: JSON.stringify({ plat, personnes, langue }),
       signal: controle.signal,
     });
@@ -201,7 +204,19 @@ function preparerAutocompletion(surChoix) {
 }
 
 // surNouvelleListe(titre, articles) et surAjouterIci(articles) sont fournis par liste.js
-export function preparerRecettes({ surNouvelleListe, surAjouterIci }) {
+export function preparerRecettes({ surNouvelleListe, surAjouterIci, jeton, estMembre, titreListe }) {
+  donnerJeton = jeton;
+  // Invités : les recettes IA sont réservées aux membres
+  $("recette-verrou").hidden = estMembre;
+  $("d-recette").hidden = !estMembre;
+  if (!estMembre) return;
+  // « Ajouter à "Courses du samedi" » : seulement si une liste est ouverte
+  const majAjouterIci = () => {
+    const titre = titreListe();
+    $("recette-ajouter-ici").hidden = !titre;
+    if (titre) $("recette-ajouter-ici").textContent = t("recetteAjouterA", { titre });
+  };
+  new MutationObserver(majAjouterIci).observe($("fiche"), { attributes: true, attributeFilter: ["hidden"] });
   const menu = $("recette-personnes");
   for (let n = 1; n <= 12; n++) menu.add(new Option(String(n), String(n), false, n === 4));
 

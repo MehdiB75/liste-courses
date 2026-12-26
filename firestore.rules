@@ -1,0 +1,57 @@
+rules_version = '2';
+// Règles de sécurité de Shopping List (à coller dans Firebase > Firestore Database > Règles).
+//
+// Idée : chaque liste garde la liste de ses participants (« membres », des identifiants de compte).
+// - Seuls les participants peuvent lire et modifier une liste et ses articles.
+// - Pour rejoindre une liste, il faut son lien d'invitation, qui contient un code secret.
+// - Les anciennes listes (créées avant la v14) restent « ouvertes » à toute personne connectée
+//   (membre ou invité) tant qu'un participant ne les a pas réservées avec le bouton 🔒.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function connecte() { return request.auth != null; }
+    function moi() { return request.auth.uid; }
+    function participants(d) { return d.get('membres', []); }
+    function estParticipant(d) { return connecte() && moi() in participants(d); }
+    function estOuverte(d) { return d.get('ouverte', true) == true; }   // pas de champ = ancienne liste
+    function aAcces(d) { return estParticipant(d) || (connecte() && estOuverte(d)); }
+
+    match /listes/{id} {
+      // Lire une liste : participant, ou liste encore ouverte
+      allow get: if aAcces(resource.data);
+      // « Mes listes » : seulement les listes dont je suis participant
+      allow list: if connecte() && moi() in resource.data.membres;
+
+      // Créer une liste : j'en suis le propriétaire et le seul participant au départ
+      allow create: if connecte()
+        && request.resource.data.proprietaire == moi()
+        && request.resource.data.membres == [moi()]
+        && request.resource.data.ouverte == false
+        && request.resource.data.code is string && request.resource.data.code.size() >= 12;
+
+      // Modifier une liste
+      allow update: if
+        // 1) Un participant modifie le titre, réserve la liste, change le code, retire quelqu'un…
+        //    mais ne peut pas voler la liste (le propriétaire ne change pas, sauf s'il n'y en avait pas)
+        (estParticipant(resource.data)
+          && (request.resource.data.get('proprietaire', null) == resource.data.get('proprietaire', null)
+              || (resource.data.get('proprietaire', null) == null && request.resource.data.proprietaire == moi())))
+        ||
+        // 2) Quelqu'un rejoint la liste : il s'ajoute lui-même (et son prénom), rien d'autre,
+        //    avec le bon code d'invitation (ou sans code si la liste est encore ouverte)
+        (connecte()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['membres', 'noms', 'codeUtilise', 'maj'])
+          && request.resource.data.membres.toSet() == participants(resource.data).toSet().union([moi()].toSet())
+          && request.resource.data.get('noms', {}).diff(resource.data.get('noms', {})).affectedKeys().hasOnly([moi()])
+          && (estOuverte(resource.data) || request.resource.data.get('codeUtilise', '') == resource.data.code));
+
+      // Supprimer une liste : seulement son propriétaire
+      allow delete: if connecte() && resource.data.get('proprietaire', null) == moi();
+
+      // Articles et journal d'une liste : mêmes droits que la liste elle-même
+      match /{sousCollection}/{docId} {
+        allow read, write: if aAcces(get(/databases/$(database)/documents/listes/$(id)).data);
+      }
+    }
+  }
+}

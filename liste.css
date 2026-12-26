@@ -84,7 +84,7 @@ ul { padding: 0; list-style: none; }
   background: var(--entete); color: #fff;
   border-radius: 0 0 1.5rem 1.5rem; box-shadow: 0 6px 20px rgb(107 43 217 / 0.3);
 }
-.marque { font-weight: 700; font-size: 1.5rem; letter-spacing: 0.01em; }
+.marque { margin: 0; font-weight: 700; font-size: 1.5rem; letter-spacing: 0.01em; white-space: nowrap; }
 .qui { font-size: 1rem; font-weight: 600; }
 .entete-droite { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; justify-content: flex-end; }
 .theme-btn {
@@ -96,7 +96,12 @@ ul { padding: 0; list-style: none; }
 @media (max-width: 30rem) {
   .qui, .theme-nom { display: none; }   /* sur téléphone : seulement l'icône du thème */
   .theme-btn { min-width: 2.75rem; font-size: 1.2rem; }
+  /* « Shopping List » tient sur une ligne même sur un petit téléphone */
+  .entete { gap: 0.5rem; padding-inline: 0.8rem; }
+  .marque { font-size: 1.2rem; }
+  .entete select.langue { padding-inline: 0.4rem; }
 }
+@media (max-width: 24rem) { .marque > span[aria-hidden] { display: none; } }
 .entete select.langue { color: var(--texte); background: var(--carte); width: auto; min-height: 2.5rem; padding: 0.3rem 0.6rem; font-size: 1rem; border: 0; border-radius: 999px; }
 
 /* ---------- Mise en page ---------- */
@@ -406,3 +411,72 @@ body.magasin #magasin { background: var(--violet); color: #fff; box-shadow: 0 4p
 .fiche-etapes-bloc ol { margin: 0.4rem 0 0; padding-left: 1.4rem; display: grid; gap: 0.3rem; }
 .fiche-actions { display: grid; gap: 0.5rem; }
 body.magasin .recette-zone { display: none; }
+
+/* ---------- v14 : comptes, barre du bas, favoris ---------- */
+input[type="email"], input[type="password"] {
+  width: 100%; min-height: 3rem; padding: 0.6rem 0.9rem; font: inherit; color: var(--texte);
+  background: var(--champ); border: 2px solid var(--bord-champ); border-radius: 0.9rem;
+}
+input[type="email"]:focus, input[type="password"]:focus { border-color: var(--violet); box-shadow: 0 0 0 4px rgb(107 43 217 / 0.15); outline: none; }
+.form-compte { gap: 0.8rem; }
+.form-compte .champ { display: grid; gap: 0.3rem; }
+.form-compte .champ[hidden] { display: none; }
+.lien-btn { justify-self: start; padding: 0.3rem 0; font: inherit; font-weight: 600; color: var(--violet);
+  background: none; border: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.separateur { display: flex; align-items: center; gap: 0.8rem; margin: 0; color: var(--doux); }
+.separateur::before, .separateur::after { content: ""; flex: 1; height: 2px; background: var(--ligne, var(--bord-champ)); }
+#limite-message[hidden], #recette-verrou[hidden], #connexion-message[hidden], #devenir-message[hidden] { display: none; }
+#limite-message, #recette-verrou { display: grid; gap: 0.3rem; }
+
+/* Avatar de l'en-tête : un bouton qui ouvre « Compte » */
+button.qui { padding: 0.15rem; color: inherit; background: none; border: 0; border-radius: 999px; cursor: pointer; }
+button.qui[hidden] { display: none; }
+
+/* Titre + étoile favori */
+.titre-rangee { display: flex; gap: 0.5rem; align-items: center; }
+.titre-rangee .titre { flex: 1; min-width: 0; }
+.etoile { flex: none; width: 3rem; height: 3rem; font-size: 1.4rem; background: var(--carte); border: 2px solid var(--bord-champ);
+  border-radius: 0.9rem; cursor: pointer; }
+.etoile:active { transform: scale(0.92); }
+body.magasin .etoile { display: none; }
+
+/* Listes favorites */
+.favoris { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.favoris li { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.7rem; background: var(--champ);
+  border: 2px solid var(--bord-champ); border-radius: 0.9rem; }
+.favoris .fav-nom { flex: 1; min-width: 0; font-weight: 700; }
+.favoris .fav-nom small { display: block; font-weight: 400; color: var(--doux); }
+.favoris .petit-btn { flex: none; }
+.favoris .fav-suppr { flex: none; width: 2.4rem; height: 2.4rem; color: var(--alerte); background: none; border: 0; font-size: 1.1rem; cursor: pointer; }
+
+/* Compte */
+.compte-statut { margin: 0; font-weight: 700; }
+.rangee-reglage { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; margin: 0; }
+.rangee-reglage select { width: auto; }
+.reserver { display: grid; gap: 0.5rem; padding: 0.7rem; background: var(--champ); border: 2px dashed var(--bord-champ); border-radius: 0.9rem; }
+.reserver[hidden] { display: none; }
+.recette-zone h2 { margin: 0; }
+
+/* Barre du bas : Listes, Recettes, Compte */
+.barre-bas {
+  position: fixed; inset: auto 0 0 0; z-index: 20; display: grid; grid-template-columns: repeat(3, 1fr);
+  padding: 0.3rem 0.5rem calc(0.3rem + env(safe-area-inset-bottom)); background: var(--carte);
+  box-shadow: 0 -4px 18px var(--ombre); border-radius: 1.2rem 1.2rem 0 0;
+}
+.barre-bas[hidden] { display: none; }
+.barre-bas button { display: grid; justify-items: center; gap: 0.1rem; min-height: 3.2rem; padding: 0.3rem; font: 600 0.85rem var(--titres);
+  color: var(--doux); background: none; border: 0; border-radius: 0.9rem; cursor: pointer; }
+.barre-bas button span:first-child { font-size: 1.35rem; line-height: 1; }
+.barre-bas button[aria-current="page"] { color: var(--violet); background: var(--carte-faite); }
+body.avec-barre main { padding-bottom: 6rem; }
+body.magasin .barre-bas { display: none; }
+body.magasin.avec-barre main { padding-bottom: 3rem; }
+.reglages .theme-nom { display: inline; }
+.reglages .theme-btn { box-shadow: 0 0 0 2px var(--bord-champ) inset; }
+
+/* Bouton « Continuer avec Google » (couleurs imposées par Google : fond blanc, logo en couleurs) */
+.btn-google { display: flex; align-items: center; justify-content: center; gap: 0.7rem; width: 100%; min-height: 3.2rem;
+  padding: 0.6rem 1rem; font: 600 1.05rem var(--titres); color: #1f1f1f; background: #fff; border: 1px solid #747775;
+  border-radius: 999px; cursor: pointer; }
+.btn-google:active { background: #f1f3f4; }
+.logo-google { width: 1.4rem; height: 1.4rem; flex: none; }

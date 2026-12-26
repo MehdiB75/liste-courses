@@ -1,36 +1,50 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, waitForPendingWrites,
-  doc, collection, setDoc, updateDoc, addDoc, deleteDoc, onSnapshot, query, orderBy, limit }
+  doc, collection, setDoc, updateDoc, addDoc, deleteDoc, onSnapshot, query, orderBy, limit, where,
+  arrayUnion, arrayRemove, deleteField }
   from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { firebaseConfig } from "./firebase-config.js?v=12";
-import { LANGUES, langue, changerLangue, t, appliquerTextes } from "./langues.js?v=12";
-import { RAYONS, classer, ordreRayon, emojiRayon } from "./catalogue.js?v=12";
-import { activerGlisser } from "./glisser.js?v=12";
-import { changerModeMagasin, modeMagasinActif, modeMagasinMemorise } from "./magasin.js?v=12";
-import { preparerRecettes } from "./recette.js?v=12";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { firebaseConfig } from "./firebase-config.js?v=15";
+import { LANGUES, langue, changerLangue, t, appliquerTextes } from "./langues.js?v=15";
+import { RAYONS, classer, ordreRayon, emojiRayon } from "./catalogue.js?v=15";
+import { activerGlisser } from "./glisser.js?v=15";
+import { changerModeMagasin, modeMagasinActif, modeMagasinMemorise } from "./magasin.js?v=15";
+import { preparerRecettes } from "./recette.js?v=15";
+import { preparerConnexion, preparerCompte, changerPrenomCompte, avantChangementDeCompte, prenomGoogle } from "./compte.js?v=15";
 
 const $ = (id) => document.getElementById(id);
-const SECTIONS = ["config", "accueil", "prenom-zone", "liste"];
-const montrer = (nom) => SECTIONS.forEach((s) => { $(s).hidden = s !== nom; });
+const SECTIONS = ["config", "connexion", "acces-refuse", "accueil", "prenom-zone", "liste", "recettes", "compte"];
+// Onglet de la barre du bas qui correspond à chaque écran
+const ONGLET_DE = { accueil: "listes", liste: "listes", "acces-refuse": "listes", recettes: "recettes", compte: "compte" };
+function montrer(nom) {
+  SECTIONS.forEach((s) => { $(s).hidden = s !== nom; });
+  document.querySelectorAll("#barre button").forEach((b) => {
+    if (b.dataset.onglet === ONGLET_DE[nom]) b.setAttribute("aria-current", "page");
+    else b.removeAttribute("aria-current");
+  });
+  window.scrollTo(0, 0);
+}
 const lire = (c) => { try { return localStorage.getItem(c); } catch (e) { return null; } };
 const ecrire = (c, v) => { try { localStorage.setItem(c, v); } catch (e) { /* stockage indisponible */ } };
 const effacer = (c) => { try { localStorage.removeItem(c); } catch (e) { /* stockage indisponible */ } };
 const ID_VALIDE = /^[A-Za-z0-9-]{8,64}$/;
 
-// ---------- Mes listes (mémorisées sur cet appareil) ----------
-// Chaque entrée : { id, titre }. Le contenu des listes reste dans Firestore.
+// ---------- Mes listes ----------
+// Firestore donne la liste à jour (les listes dont je suis participant, voir abonnerMesListes) ;
+// on en garde une copie sur l'appareil pour l'afficher tout de suite au démarrage.
+// Chaque entrée : { id, titre, proprietaire }.
 function mesListes() {
   try { return JSON.parse(lire("mesListes")) || []; } catch (e) { return []; }
 }
 function sauverListes(listes) { ecrire("mesListes", JSON.stringify(listes)); }
-function memoriser(id, titre) {
+function memoriser(id, titre, proprietaire = "") {
   const listes = mesListes();
   const existante = listes.find((l) => l.id === id);
   if (existante) {
     if (!titre || existante.titre === titre) return;
     existante.titre = titre;
   } else {
-    listes.push({ id, titre: titre || t("titreDefaut") });
+    listes.push({ id, titre: titre || t("titreDefaut"), proprietaire });
   }
   sauverListes(listes);
   remplirChoix();
@@ -47,7 +61,10 @@ function remplirChoix() {
 }
 function allerA(id) { location.href = id ? "?liste=" + id : location.pathname; }
 
-let db;
+let db, auth;
+let utilisateur = null;   // le compte connecté (membre ou invité)
+let estMembre = false;    // true = compte avec e-mail, false = invité
+const LIMITE_INVITE = 2;  // listes qu'un invité peut créer
 let prenom = lire("prenom") || "";
 const parametres = new URLSearchParams(location.search);
 let listeId = parametres.get("liste") || "";
@@ -103,7 +120,7 @@ function preparerLangues() {
     aRafraichir.forEach((fn) => fn());
   });
   appliquerTextes();
-  surChangementDeLangue(() => { if (prenom) $("qui").replaceChildren(creerAvatar(prenom), quiTexte()); });
+  surChangementDeLangue(majQui);
   surChangementDeLangue(() => { if (!$("liste").hidden) return; document.title = t("titrePage"); });
   document.title = t("titrePage");
 }
@@ -267,6 +284,47 @@ function demarrer() {
   }
   preparerHorsLigne();
 
+  // Qui est connecté ? Firebase s'en souvient sur le téléphone (même hors ligne).
+  auth = getAuth(app);
+  let premiereFois = true;
+  onAuthStateChanged(auth, (user) => {
+    if (!premiereFois) return;   // une connexion ou déconnexion recharge la page (voir compte.js)
+    premiereFois = false;
+    if (!user) { preparerConnexion(auth); montrer("connexion"); return; }
+    utilisateur = user;
+    estMembre = !user.isAnonymous;
+    // Première connexion avec Google : on garde le prénom (« Mehdi Benali » → « Mehdi ») dans le compte
+    const viaGoogle = (user.providerData || []).some((f) => f.providerId === "google.com");
+    if (viaGoogle && !lire("prenom-ok-" + user.uid)) {
+      const choisi = prenom || prenomGoogle(user);
+      if (choisi && choisi !== user.displayName) changerPrenomCompte(user, choisi).catch((e) => console.warn(e));
+      if (choisi) { prenom = choisi; ecrire("prenom", prenom); ecrire("prenom-ok-" + user.uid, "1"); }
+    } else if (estMembre && user.displayName) { prenom = user.displayName; ecrire("prenom", prenom); }
+    if (!prenom) { montrer("prenom-zone"); $("champ-prenom").focus(); return; }
+    entrer();
+  });
+}
+
+// Une fois connecté et le prénom connu
+let entree = false;
+async function entrer() {
+  if (entree) return;
+  entree = true;
+  document.body.classList.add("avec-barre");
+  $("barre").hidden = false;
+  $("qui").hidden = false;
+  majQui();
+  preparerCompte(auth, utilisateur, () => prenom);
+  avantChangementDeCompte(noterPourTransfert);
+  majPrenomAffiche();
+  preparerRecettesV14();
+  abonnerFavoris();
+  await migrerAnciennesListes();
+  await appliquerTransfert();
+  abonnerMesListes();
+
+  if (listeId && !ID_VALIDE.test(listeId)) { montrerAccueil(); return; }
+  if (listeId && parametres.get("invit")) { await rejoindre(listeId, parametres.get("invit")); return; }
   if (!listeId) {
     const derniere = lire("derniereListe");
     if (derniere) { location.replace("?liste=" + derniere); return; }   // icône de l'écran d'accueil
@@ -275,12 +333,79 @@ function demarrer() {
   }
   if (!ID_VALIDE.test(listeId)) { montrerAccueil(); return; }
   ecrire("derniereListe", listeId);
-  memoriser(listeId);   // une liste ouverte par lien rejoint « Mes listes »
-  if (!prenom) { montrer("prenom-zone"); $("champ-prenom").focus(); return; }
   ouvrirListe();
 }
 
+// Avant la v14, « Mes listes » était seulement gardé sur le téléphone. La première fois,
+// on s'ajoute comme participant de ces anciennes listes (elles sont encore ouvertes) :
+// elles apparaissent alors dans « Mes listes », et sur tous les appareils pour un membre.
+async function migrerAnciennesListes() {
+  const cle = "migre-" + utilisateur.uid;
+  if (lire(cle) || !navigator.onLine) return;
+  await Promise.allSettled(mesListes().map((l) => avecDelai(updateDoc(doc(db, "listes", l.id),
+    { membres: arrayUnion(utilisateur.uid), ["noms." + utilisateur.uid]: prenom }))));
+  ecrire(cle, "1");
+}
+
+function abonnerMesListes() {
+  const q = query(collection(db, "listes"), where("membres", "array-contains", utilisateur.uid));
+  onSnapshot(q, (snap) => {
+    if (snap.metadata?.fromCache && snap.docs.length === 0) return;   // pas encore synchronisé
+    sauverListes(snap.docs.map((d) => ({ id: d.id, titre: d.data().titre, proprietaire: d.data().proprietaire || "", code: d.data().code || "" }))
+      .sort((a, b) => a.titre.localeCompare(b.titre)));
+    remplirChoix();
+    if (!$("accueil").hidden) montrerAccueil();
+  }, (e) => console.warn("Mes listes", e));
+}
+
+// Rejoindre une liste avec un lien d'invitation (?liste=…&invit=CODE)
+async function rejoindre(id, code) {
+  try {
+    await avecDelai(updateDoc(doc(db, "listes", id),
+      { membres: arrayUnion(utilisateur.uid), ["noms." + utilisateur.uid]: prenom, codeUtilise: code, maj: Date.now() }));
+    popApresChargement("invitationOk", { titre: "" }, "liste");
+    ecrire("derniereListe", id);
+    location.replace("?liste=" + id);   // on enlève le code de l'adresse
+  } catch (e) {
+    console.error(e);
+    if (/permission-denied/.test(e.code || "")) { $("refus-texte").textContent = t("invitationInvalide"); montrer("acces-refuse"); }
+    else { montrerAccueil(); erreur(expliquer(e)); }
+  }
+}
+
+// Un invité se connecte à un compte qui existe déjà : il change d'identifiant.
+// Juste avant, on note ses listes (avec leur code d'invitation) et ses favorites…
+function noterPourTransfert() {
+  ecrire("transfert", JSON.stringify({
+    listes: mesListes().map((l) => ({ id: l.id, code: l.code || "" })),
+    favoris: favoris.map(({ titre, articles }) => ({ titre, articles })),
+  }));
+}
+// … et au démarrage du nouveau compte, il rejoint ces listes et récupère ses favorites.
+async function appliquerTransfert() {
+  let transfert = null;
+  try { transfert = JSON.parse(lire("transfert")); } catch (e) { /* rien */ }
+  if (!transfert || !navigator.onLine) return;
+  await Promise.allSettled([
+    ...transfert.listes.map((l) => avecDelai(updateDoc(doc(db, "listes", l.id),
+      { membres: arrayUnion(utilisateur.uid), ["noms." + utilisateur.uid]: prenom, ...(l.code ? { codeUtilise: l.code } : {}) }))),
+    ...transfert.favoris.map((f) => addDoc(collection(db, "utilisateurs", utilisateur.uid, "favoris"), { ...f, date: Date.now() })),
+  ]);
+  effacer("transfert");
+}
+
+function listesCreeesParMoi() { return mesListes().filter((l) => l.proprietaire === utilisateur.uid).length; }
+function limiteAtteinte() { return !estMembre && listesCreeesParMoi() >= LIMITE_INVITE; }
+
+// Code secret d'invitation : 20 caractères au hasard
+function nouveauCode() {
+  const lettres = "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  return Array.from(crypto.getRandomValues(new Uint32Array(20)), (n) => lettres[n % lettres.length]).join("");
+}
+
 function montrerAccueil() {
+  $("limite-message").hidden = !limiteAtteinte();
+  afficherFavoris();
   const listes = mesListes();
   $("accueil-mes-listes").hidden = listes.length === 0;
   $("accueil-listes").replaceChildren(...listes.map((l) => {
@@ -294,21 +419,32 @@ function montrerAccueil() {
   montrer("accueil");
 }
 
-async function creerListe() {
+// Crée une liste (vide, ou avec des articles : recette, favorite) et l'ouvre.
+// Le créateur en est le propriétaire et le premier participant. Elle est privée dès le départ.
+async function creerListeAvec(titre, articles = [], popCle = "popListeCreee") {
   $("erreur").hidden = true;
+  if (limiteAtteinte()) { montrerAccueil(); $("limite-message").hidden = false; return; }
   const id = crypto.randomUUID();
-  const titre = t("nouvelleListe");
+  const refNouvelle = doc(db, "listes", id);
+  const maintenant = Date.now();
   try {
-    const ecriture = setDoc(doc(db, "listes", id), { titre, maj: Date.now() });
-    if (navigator.onLine) await avecDelai(ecriture);   // hors ligne : elle partira au retour du réseau
-    memoriser(id, titre);
-    popApresChargement("popListeCreee", {}, "liste");
-    location.href = "?liste=" + id + "&nouvelle=1";
+    const ecritures = Promise.all([
+      setDoc(refNouvelle, { titre, maj: maintenant, proprietaire: utilisateur.uid, membres: [utilisateur.uid],
+        noms: { [utilisateur.uid]: prenom }, ouverte: false, code: nouveauCode() }),
+      ...articles.map((a, i) => addDoc(collection(refNouvelle, "articles"),
+        { nom: a.nom, precision: a.precision || "", qte: a.qte || 1, fait: false, par: prenom, date: maintenant + i })),
+    ]);
+    if (navigator.onLine) await avecDelai(ecritures);   // hors ligne : elle partira au retour du réseau
+    if (articles.length) retenir(articles.map((a) => a.nom));
+    memoriser(id, titre, utilisateur.uid);
+    popApresChargement(popCle, { titre }, "liste");
+    location.href = "?liste=" + id + (articles.length ? "" : "&nouvelle=1");
   } catch (e) {
     console.error(e);
     erreur(expliquer(e));
   }
 }
+const creerListe = () => creerListeAvec(t("nouvelleListe"));
 $("creer").addEventListener("click", creerListe);
 $("nouvelle-liste").addEventListener("click", creerListe);
 
@@ -319,12 +455,15 @@ $("choix-liste").addEventListener("change", () => {
   allerA($("choix-liste").value);
 });
 
-// Retirer la liste de cet appareil (elle n'est pas supprimée de Firestore)
-$("oublier").addEventListener("click", () => {
+// Quitter la liste : je ne suis plus participant (elle n'est pas supprimée pour les autres)
+$("oublier").addEventListener("click", async () => {
   const restantes = mesListes().filter((l) => l.id !== listeId);
   const retiree = mesListes().find((l) => l.id === listeId);
+  try {
+    await updateDoc(doc(db, "listes", listeId), { membres: arrayRemove(utilisateur.uid), ["noms." + utilisateur.uid]: deleteField() });
+  } catch (e) { console.error(e); erreur(expliquer(e)); return; }
   sauverListes(restantes);
-  popApresChargement("popListeRetiree", { titre: retiree ? retiree.titre : "" }, "retrait");
+  popApresChargement("popQuitter", { titre: retiree ? retiree.titre : titreActuel }, "retrait");
   if (restantes.length) { ecrire("derniereListe", restantes[0].id); allerA(restantes[0].id); }
   else { effacer("derniereListe"); allerA(""); }
 });
@@ -333,7 +472,8 @@ $("ouvrir").addEventListener("submit", (e) => {
   e.preventDefault();
   const saisie = $("lien-saisi").value.trim();
   const id = saisie.includes("liste=") ? new URLSearchParams(saisie.split("?")[1]).get("liste") : saisie;
-  if (ID_VALIDE.test(id || "")) location.href = "?liste=" + id;
+  const invit = saisie.includes("invit=") ? new URLSearchParams(saisie.split("?")[1]).get("invit") : "";
+  if (ID_VALIDE.test(id || "")) location.href = "?liste=" + id + (invit ? "&invit=" + encodeURIComponent(invit) : "");
   else annoncer(t("lienInconnu"));
 });
 
@@ -342,7 +482,11 @@ $("form-prenom").addEventListener("submit", (e) => {
   prenom = $("champ-prenom").value.trim();
   if (!prenom) return;
   ecrire("prenom", prenom);
-  ouvrirListe();
+  if (!entree) { entrer(); return; }
+  changerPrenomCompte(utilisateur, prenom).catch((err) => console.warn(err));
+  majQui();
+  majPrenomAffiche();
+  montrer("compte");
 });
 
 $("changer-prenom").addEventListener("click", () => {
@@ -354,7 +498,7 @@ $("changer-prenom").addEventListener("click", () => {
 // ---------- La liste, en direct ----------
 function ouvrirListe() {
   montrer("liste");
-  $("qui").replaceChildren(creerAvatar(prenom), quiTexte());
+  majQui();
   $("lien").value = location.origin + location.pathname + "?liste=" + listeId;
   majPartage();
   surChangementDeLangue(majPartage);
@@ -370,19 +514,45 @@ function ouvrirListe() {
   const noter = (action, nom, ancien = "") =>
     addDoc(refJournal, { action, nom, ancien, texte: t("j_" + action, { par: prenom, nom, ancien }), par: prenom, date: Date.now() });
 
-  // Titre
+  // Titre, participants, lien d'invitation
+  let jeRejoins = false;
   onSnapshot(refListe, (snap) => {
-    if (!snap.exists()) {
-      // Hors ligne, une liste jamais ouverte sur ce téléphone n'est pas encore dans la copie locale :
-      // on attend le réseau au lieu de la recréer (on écraserait son vrai titre).
-      if (!snap.metadata.fromCache) setDoc(refListe, { titre: t("titreDefaut"), maj: Date.now() });
-      return;
+    if (!snap.exists()) return;   // hors ligne, liste jamais ouverte ici : on attend le réseau
+    const d = snap.data();
+    infosListe = d;
+    // Ancienne liste encore ouverte, pas encore rejointe : je m'ajoute comme participant
+    if (!(d.membres || []).includes(utilisateur.uid) && d.ouverte !== false && !jeRejoins) {
+      jeRejoins = true;
+      updateDoc(refListe, { membres: arrayUnion(utilisateur.uid), ["noms." + utilisateur.uid]: prenom }).catch((e) => console.warn(e));
     }
+    majAcces();
     if (document.activeElement !== $("titre")) $("titre").value = snap.data().titre;
     document.title = snap.data().titre + " – " + t("marque");
     titreActuel = snap.data().titre;
     majPartage();
-    memoriser(listeId, snap.data().titre);   // garde le nom à jour dans « Mes listes »
+    memoriser(listeId, snap.data().titre, d.proprietaire || "");   // garde le nom à jour dans « Mes listes »
+  }, (e) => {
+    // Pas le droit de lire cette liste : elle est privée (ou n'existe pas)
+    console.warn(e);
+    if (lire("derniereListe") === listeId) effacer("derniereListe");
+    sauverListes(mesListes().filter((l) => l.id !== listeId));
+    $("refus-texte").textContent = t("accesRefuseTexte");
+    montrer("acces-refuse");
+  });
+
+  // Réserver une ancienne liste à ses participants (elle reçoit un code d'invitation)
+  $("reserver").addEventListener("click", async () => {
+    await updateDoc(refListe, { ouverte: false, code: infosListe.code || nouveauCode(),
+      proprietaire: infosListe.proprietaire || utilisateur.uid, maj: Date.now() });
+    pop(t("reservee"), "liste");
+  });
+
+  // ⭐ Enregistrer la liste (ses articles) comme favorite, pour la réutiliser plus tard
+  $("favori").addEventListener("click", async () => {
+    const articles = [...lignes.values()].map((li) => ({ nom: li.donnees.nom, precision: li.donnees.precision || "", qte: li.donnees.qte || 1 }));
+    const titre = $("titre").value.trim() || t("titreDefaut");
+    pop(t("popFavori", { titre }), "liste");
+    await addDoc(collection(db, "utilisateurs", utilisateur.uid, "favoris"), { titre, articles, date: Date.now() });
   });
   // Liste tout juste créée : on propose directement de la nommer
   if (parametres.get("nouvelle")) {
@@ -655,7 +825,7 @@ function ouvrirListe() {
     });
     retenir([...lignes.values()].map((li) => li.donnees.nom).reverse());   // pour les suggestions
     ranger();
-  });
+  }, (e) => console.warn("Articles", e));
 
   // ----- Mode magasin -----
   const afficherMagasin = (actif, ecranAllume) => {
@@ -668,9 +838,8 @@ function ouvrirListe() {
   surChangementDeLangue(() => afficherMagasin(modeMagasinActif(), !$("ecran-allume").hidden));
   changerModeMagasin(modeMagasinMemorise(), afficherMagasin);
 
-  // ----- Assistant recettes (voir recette.js) -----
-  // Ajouter les ingrédients à la liste ouverte
-  async function ajouterArticles(articles) {
+  // ----- Assistant recettes : ajouter les ingrédients à la liste ouverte (voir preparerRecettesV14) -----
+  actionsListe.ajouter = async (articles) => {
     retenir(articles.map((a) => a.nom));
     pop(t("popRecetteAjout", { n: articles.length }), "ajout");
     const maintenant = Date.now();
@@ -678,29 +847,8 @@ function ouvrirListe() {
       ...articles.map((a, i) => addDoc(refArticles, { ...a, fait: false, par: prenom, date: maintenant + i })),
       noter("ajout", articles.map((a) => a.nom).join(", ")),
     ]);
-  }
-  // Créer une nouvelle liste avec les ingrédients, puis l'ouvrir
-  async function nouvelleListeRecette(titre, articles) {
-    const id = crypto.randomUUID();
-    const refNouvelle = doc(db, "listes", id);
-    const maintenant = Date.now();
-    const ecritures = Promise.all([
-      setDoc(refNouvelle, { titre, maj: maintenant }),
-      ...articles.map((a, i) => addDoc(collection(refNouvelle, "articles"),
-        { ...a, fait: false, par: prenom, date: maintenant + i })),
-    ]);
-    try {
-      if (navigator.onLine) await avecDelai(ecritures);
-      retenir(articles.map((a) => a.nom));
-      memoriser(id, titre);
-      popApresChargement("popListeRecette", { titre }, "liste");
-      location.href = "?liste=" + id;
-    } catch (e) {
-      console.error(e);
-      erreur(expliquer(e));
-    }
-  }
-  preparerRecettes({ surNouvelleListe: nouvelleListeRecette, surAjouterIci: ajouterArticles });
+    montrer("liste");
+  };
 
   // Menu de quantité du formulaire d'ajout
   const qteAjout = menuQuantite("qte-ajout");
@@ -742,13 +890,108 @@ function ouvrirListe() {
   onSnapshot(query(refJournal, orderBy("date", "desc"), limit(30)), (snap) => {
     entrees = snap.docs.map((d) => d.data());
     afficherJournal();
-  });
+  }, (e) => console.warn("Journal", e));
 }
 
 $("copier").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText($("lien").value); annoncer(t("lienCopie")); pop(t("lienCopie")); }
   catch (e) { $("lien").select(); annoncer(t("lienASelectionner")); }
 });
+
+// ---------- Accès à la liste : participants, lien d'invitation, bouton « Réserver » ----------
+let infosListe = {};
+function majAcces() {
+  const d = infosListe;
+  const noms = Object.values(d.noms || {}).filter(Boolean);
+  $("participants").textContent = noms.length ? t("participants", { noms: noms.join(", ") }) : "";
+  const reservee = d.ouverte === false;
+  $("reserver-zone").hidden = reservee;
+  // Le lien contient le code secret seulement quand la liste est réservée
+  $("lien").value = location.origin + location.pathname + "?liste=" + listeId + (reservee && d.code ? "&invit=" + d.code : "");
+  majPartage();
+}
+surChangementDeLangue(majAcces);
+
+// ---------- En-tête et compte ----------
+function majQui() {
+  if (!prenom) return;
+  $("qui").replaceChildren(creerAvatar(prenom), quiTexte());
+  $("qui").setAttribute("aria-label", t("monCompte"));
+}
+function majPrenomAffiche() { $("prenom-actuel").textContent = t("prenomActuel", { prenom }); }
+surChangementDeLangue(majPrenomAffiche);
+$("qui").addEventListener("click", () => montrer("compte"));
+document.querySelectorAll(".vers-compte").forEach((b) => b.addEventListener("click", () => {
+  montrer("compte");
+  if (!estMembre) $("devenir-email").focus();
+}));
+$("refus-retour").addEventListener("click", () => { effacer("derniereListe"); allerA(""); });
+
+// Barre du bas
+document.querySelectorAll("#barre button").forEach((b) => b.addEventListener("click", () => {
+  const onglet = b.dataset.onglet;
+  if (onglet === "listes") {
+    if (listeId && abonnementsActifs && $("acces-refuse").hidden) montrer("liste");
+    else if (!$("acces-refuse").hidden || !listeId) montrerAccueil();
+    else montrer("liste");
+  } else montrer(onglet);
+}));
+
+// ---------- Listes favorites ----------
+let favoris = [];
+function abonnerFavoris() {
+  const q = query(collection(db, "utilisateurs", utilisateur.uid, "favoris"), orderBy("date", "desc"));
+  onSnapshot(q, (snap) => {
+    favoris = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    afficherFavoris();
+  }, (e) => console.warn("Favoris", e));
+}
+function ligneFavori(f) {
+  const li = document.createElement("li");
+  const nom = document.createElement("span");
+  nom.className = "fav-nom";
+  const petit = document.createElement("small");
+  petit.textContent = t("favoriArticles", { n: f.articles.length });
+  nom.append(f.titre, petit);
+  const utiliser = document.createElement("button");
+  utiliser.type = "button";
+  utiliser.className = "petit-btn";
+  utiliser.textContent = t("favoriUtiliser");
+  utiliser.addEventListener("click", () => creerListeAvec(f.titre, f.articles, "popFavoriListe"));
+  const suppr = document.createElement("button");
+  suppr.type = "button";
+  suppr.className = "fav-suppr";
+  suppr.textContent = "✕";
+  suppr.setAttribute("aria-label", t("favoriSupprimer", { titre: f.titre }));
+  suppr.addEventListener("click", () => deleteDoc(doc(db, "utilisateurs", utilisateur.uid, "favoris", f.id)));
+  li.append(nom, utiliser, suppr);
+  return li;
+}
+function afficherFavoris() {
+  $("favoris").replaceChildren(...favoris.map(ligneFavori));
+  $("favoris-vide").hidden = favoris.length > 0;
+  $("accueil-favoris-liste").replaceChildren(...favoris.map((f) => {
+    const li = ligneFavori(f);
+    li.querySelector(".fav-suppr").remove();   // sur l'accueil : seulement « Créer la liste »
+    return li;
+  }));
+  $("accueil-favoris").hidden = favoris.length === 0;
+}
+surChangementDeLangue(afficherFavoris);
+
+// ---------- Recettes (onglet « Recettes ») ----------
+// actionsListe.ajouter est rempli quand une liste est ouverte (voir ouvrirListe)
+const actionsListe = { ajouter: null };
+function preparerRecettesV14() {
+  preparerRecettes({
+    surNouvelleListe: (titre, articles) => creerListeAvec(titre, articles, "popListeRecette"),
+    surAjouterIci: (articles) => actionsListe.ajouter && actionsListe.ajouter(articles),
+    // Le serveur vérifie ce « jeton » pour être sûr que la demande vient d'un membre connecté
+    jeton: () => utilisateur.getIdToken(),
+    estMembre,
+    titreListe: () => (actionsListe.ajouter ? titreActuel : ""),
+  });
+}
 
 // ---------- Partage : WhatsApp, X, e-mail, Instagram ----------
 let titreActuel = "";
