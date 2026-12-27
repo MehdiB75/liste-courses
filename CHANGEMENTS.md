@@ -1,3 +1,49 @@
+# Version 35 : dons activés
+
+- Le bouton **« ☕ Soutenir Listamigo »** est activé, avec la page Ko-fi : https://ko-fi.com/listamigo (dans `dons-config.js`).
+
+# Version 34 : favoris plus clairs, noms de listes uniques
+
+- Une liste en favoris a maintenant une **⭐ à côté de son nom** (dans la liste) et **devant son nom sur l'accueil**.
+- **Retirer des favoris** : appui sur l'⭐, ou menu ⋯ > « ☆ Retirer des favoris ». Les favoris de l'accueil ont aussi leur ✕.
+- **Une liste ne peut plus être plusieurs fois en favoris** : un 2e appui la retire au lieu de la recopier. Les doublons déjà là se retirent avec leur ✕.
+- **Favori : « Ouvrir »** va sur la vraie liste (si tu y participes encore). **« ↻ Refaire »** crée une nouvelle liste à partir du favori (pratique pour les courses qui reviennent chaque semaine).
+- **Deux listes ne peuvent plus avoir le même nom** chez une même personne (création, renommage, recette, « Refaire »). Quand le nom est déjà pris, l'appli propose « Courses 2 ». Rejoindre une liste partagée qui porte le même nom reste possible.
+- Les nouveaux favoris retiennent leur liste d'origine. Les anciens sont reconnus par leur nom.
+
+# Version 33 : sécurité
+
+- **Invitations** : le code secret est vérifié à chaque entrée, avec l'identifiant de la personne. Avant, le code laissé par l'invité précédent pouvait suffire à un pirate qui avait l'adresse de la liste.
+- **Anciennes listes** (d'avant les comptes) : seuls leurs participants y ont accès.
+- **Participants** : chacun peut quitter une liste, mais seul son créateur peut retirer quelqu'un d'autre ou changer le code secret. Une liste réservée ne peut plus être rouverte à tous.
+- **Historique** : on ne peut plus le réécrire, et seul le créateur peut l'effacer (en supprimant la liste).
+- **Articles** : taille et format vérifiés. Un article mal formé ne bloque plus l'affichage de la liste.
+- **À publier ensemble, dans cet ordre :** 1) l'appli sur GitHub, 2) `firestore.rules` dans Firebase, juste après. Entre les deux, les nouvelles invitations sont refusées.
+- **Avant de publier** : chaque personne ouvre une fois ses anciennes listes avec son compte, puis tu les réserves (Partager > 🔒).
+
+# Version 32 : soutenir Listamigo (dons)
+
+- Nouveau bloc **« ☕ Soutenir Listamigo »** dans Compte, et un lien en bas de la page de présentation.
+- Texte : l'appli est entièrement gratuite et un petit don aide à la faire vivre (en 5 langues).
+- **À faire :** colle l'adresse de ta page de dons dans `dons-config.js` (par exemple `https://ko-fi.com/listamigo`). Tant que c'est vide, le bouton ne s'affiche pas.
+- Les clics sur le bouton sont comptés dans les stats (`clics_dons`).
+- Page Confidentialité : une phrase sur les dons (le paiement passe par le site de dons, jamais par l'appli).
+
+# Version 31 : chacun voit la liste dans sa langue
+
+- **Les articles courants sont traduits à l'affichage** : Med tape « Pommes », une amie italienne voit « Mele », une amie espagnole « Manzanas ». Environ 150 produits courants, dans les 5 langues.
+- La liste partagée ne change pas : seul l'affichage change sur chaque téléphone. Un nom personnel (« Lait de chèvre de Mamie ») et la précision restent tels qu'ils ont été tapés.
+- **Recette ouverte** : si on change de langue, elle est redemandée dans la nouvelle langue.
+- Les nouvelles recettes arrivent toujours dans la langue de l'appli.
+
+# Version 30 : l'italien 🇮🇹
+
+- **Nouvelle langue : italien** (Italiano), dans le choix de la langue. L'appli la choisit toute seule sur un téléphone réglé en italien.
+- Tous les textes de l'appli, la page de présentation et la page Confidentialité sont traduits.
+- **Les produits italiens sont reconnus** et rangés au bon rayon avec leur emoji (latte, mele, pomodori, parmigiano, carta igienica…), pluriels compris.
+- **66 plats italiens** proposés dans les recettes (carbonara, lasagne, risotto, tiramisù…).
+- Recettes IA en italien : **recoller le worker** (`recettes-pret-a-coller/worker.js`) dans Cloudflare. Sans ça, les recettes arrivent en français pour les Italiens.
+
 # Version 29 : seul le créateur renomme la liste
 
 - Dans la liste, le nom est maintenant un **simple texte** : plus personne ne peut le modifier par erreur.

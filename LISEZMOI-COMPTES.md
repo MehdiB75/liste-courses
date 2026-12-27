@@ -32,8 +32,8 @@ Une fois que vous avez ouvert l'appli tous les deux :
 À partir de là, une liste ne peut être lue que par ses participants.
 
 ## 5. Réserver tes anciennes listes
-Les listes créées avant la v14 restent ouvertes à toute personne qui a leur lien, pour que personne
-ne soit bloqué. Dans chaque ancienne liste : **Partager**, vérifie la ligne « Participants », puis
+Les listes créées avant la v14 ne sont accessibles qu'à leurs participants (règles de la v33).
+Pour pouvoir inviter quelqu'un, dans chaque ancienne liste : **Partager**, vérifie la ligne « Participants », puis
 **🔒 Réserver aux participants**. Les nouvelles listes sont réservées dès leur création.
 
 ## 6. Mettre à jour le serveur des recettes
@@ -54,7 +54,7 @@ Sur Cloudflare : ton Worker > **Edit code**, Cmd + A, colle le nouveau **`worker
   Firestore** refusent toute lecture ou écriture à quelqu'un qui n'en fait pas partie. Elles tournent
   chez Google : impossible de les contourner en modifiant l'appli.
 - **Invitation** : le lien contient un code secret (`&invit=…`). Pour rejoindre, l'appli s'ajoute aux
-  `membres` en donnant ce code, et les règles vérifient qu'il est bon.
+  `membres` en donnant ce code suivi de son identifiant, et les règles vérifient les deux.
 - **Mes listes** : l'appli demande à Firestore « les listes où je suis participant ». Un membre les retrouve
   donc sur tous ses appareils.
 - **Favorites** : rangées dans `utilisateurs/{ton identifiant}/favoris`, que toi seul peux lire.

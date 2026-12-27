@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700&display=swap">
-  <link rel="stylesheet" href="liste.css?v=29">
+  <link rel="stylesheet" href="liste.css?v=35">
   <script>
     // Applique le thème mémorisé tout de suite, pour éviter un flash de couleurs au chargement
     try { document.documentElement.dataset.theme = localStorage.getItem("theme") || "fun"; } catch (e) {}
@@ -22,7 +22,7 @@
     // Le navigateur peut proposer l'installation avant que nos modules soient chargés : on garde l'évènement
     window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); window.__invitationInstall = e; });
   </script>
-  <script type="module" src="liste.js?v=29"></script>
+  <script type="module" src="liste.js?v=35"></script>
 </head>
 <body>
   <a class="skip" href="#contenu" data-t="evitement">Aller au contenu</a>
@@ -113,7 +113,7 @@
     <section id="liste" hidden aria-labelledby="titre">
       <!-- Haut de la liste : le titre, Partager, et le menu « ⋯ » pour le reste -->
       <div class="liste-haut">
-        <h1 id="titre" class="titre"></h1>
+        <h1 class="titre"><span id="titre"></span> <button type="button" id="titre-favori" class="titre-favori" hidden>⭐</button></h1>
         <button type="button" id="partager-btn" class="partager-btn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg><span class="partager-texte" data-t="partager">Partager</span></button>
         <div class="menu-zone">
           <button type="button" id="menu-btn" class="menu-btn" aria-haspopup="true" aria-expanded="false" aria-controls="menu-liste" data-t-aria="plusOptions" aria-label="Plus d’options">⋯</button>
@@ -272,6 +272,11 @@
         <p id="aide-install-compte" class="recette-message" role="status" hidden></p>
         </div>
       </details>
+      <div id="dons" class="bloc dons" hidden>
+        <h2 data-t="donsTitre">☕ Soutenir Listamigo</h2>
+        <p class="petit" data-t="donsTexte">Listamigo est entièrement gratuite. Si elle te rend service, un petit don aide à la faire vivre.</p>
+        <a id="dons-lien" class="btn dons-btn" target="_blank" rel="noopener" data-t="donsBouton">💜 Faire un don</a>
+      </div>
       <button type="button" id="montrer-qr" class="btn secondaire" data-t="qrBouton">📱 Montrer le QR code de l’appli</button>
       <p id="deconnexion-aide" class="petit" data-t="deconnexionInvite" hidden></p>
       <button type="button" id="deconnexion" class="retirer" data-t="deconnexion">Se déconnecter</button>
@@ -323,7 +328,8 @@
       <div class="feuille-tete"><h2 id="t-nom" data-t="nomTitreCreer">📝 Nouvelle liste</h2>
         <button type="button" class="fermer-feuille" data-t-aria="fermer" aria-label="Fermer">✕</button></div>
       <label for="champ-nom" data-t="nomLabel">Nom de la liste</label>
-      <input id="champ-nom" type="text" maxlength="60" autocomplete="off" required enterkeyhint="done">
+      <input id="champ-nom" type="text" maxlength="60" autocomplete="off" required enterkeyhint="done" aria-describedby="nom-erreur">
+      <p id="nom-erreur" class="nom-erreur" role="alert" hidden></p>
       <p id="nom-aide" class="petit" data-t="nomAide">Seule la personne qui crée la liste pourra changer son nom, depuis l’accueil.</p>
       <button type="submit" id="nom-valider" class="btn" data-t="nomCreer">Créer la liste</button>
     </form>

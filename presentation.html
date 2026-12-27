@@ -106,11 +106,13 @@
       <p data-t="installerTexte">Elle s’installe comme une vraie appli : icône sur l’écran d’accueil, plein écran, mises à jour automatiques.</p>
     </div>
   </main>
-  <footer><span data-t="pied">Listamigo · gratuite</span> · <a href="confidentialite.html" data-t="confid">Confidentialité</a></footer>
+  <footer><span data-t="pied">Listamigo · gratuite</span> · <a href="confidentialite.html" data-t="confid">Confidentialité</a><span id="pied-dons" hidden> · <a id="pied-dons-lien" target="_blank" rel="noopener" data-t="dons">☕ Soutenir</a></span></footer>
 
   <script type="module">
-    import { preparerInstallation } from "./installer.js?v=29";
-    import { chargerCloudflare, retenirProvenance } from "./stats.js?v=29";
+    import { preparerInstallation } from "./installer.js?v=35";
+    import { lienDons } from "./dons-config.js?v=35";
+    if (lienDons()) { document.getElementById("pied-dons-lien").href = lienDons(); document.getElementById("pied-dons").hidden = false; }
+    import { chargerCloudflare, retenirProvenance } from "./stats.js?v=35";
     retenirProvenance();
     chargerCloudflare();
     const TEXTES = {
@@ -123,7 +125,7 @@
         a5t: "📡 Marche sans réseau", a5: "Au fond du magasin, sans réseau : tout est envoyé au retour du réseau.",
         a6t: "🔒 Privée", a6: "Seules les personnes invitées voient la liste.",
         installerTitre: "L’installer en 10 secondes", qrPc: "Sur ordinateur ? Scanne ce code avec ton téléphone pour l’installer.", installerTexte: "Elle s’installe comme une vraie appli : icône sur l’écran d’accueil, plein écran, mises à jour automatiques.",
-        pied: "Listamigo · gratuite", confid: "Confidentialité",
+        pied: "Listamigo · gratuite", confid: "Confidentialité", dons: "☕ Soutenir l’appli",
         installerAideIOS: "Sur iPhone : appuie sur Partager (le carré avec une flèche), puis « Sur l’écran d’accueil ».",
         installerAideAutre: "Ouvre cette page dans Chrome, puis menu ⋮ > « Installer l’application » (ou « Ajouter à l’écran d’accueil »)." },
       en: { langue: "Language", accroche: "The shopping list you fill in together, live.", installer: "📲 Install the app", ouvrir: "Open in the browser",
@@ -135,7 +137,7 @@
         a5t: "📡 Works offline", a5: "No signal at the back of the store? Everything syncs when you’re back online.",
         a6t: "🔒 Private", a6: "Only invited people can see the list.",
         installerTitre: "Install it in 10 seconds", qrPc: "On a computer? Scan this code with your phone to install it.", installerTexte: "It installs like a real app: home screen icon, full screen, automatic updates.",
-        pied: "Listamigo · free", confid: "Privacy",
+        pied: "Listamigo · free", confid: "Privacy", dons: "☕ Support the app",
         installerAideIOS: "On iPhone: tap Share (the square with an arrow), then “Add to Home Screen”.",
         installerAideAutre: "Open this page in Chrome, then menu ⋮ > “Install app” (or “Add to Home screen”)." },
       es: { langue: "Idioma", accroche: "La lista de la compra que se rellena entre varios, en directo.", installer: "📲 Instalar la app", ouvrir: "Abrir en el navegador",
@@ -147,7 +149,7 @@
         a5t: "📡 Funciona sin conexión", a5: "¿Sin cobertura en la tienda? Todo se envía al volver la conexión.",
         a6t: "🔒 Privada", a6: "Solo las personas invitadas ven la lista.",
         installerTitre: "Instálala en 10 segundos", qrPc: "¿En el ordenador? Escanea este código con tu móvil para instalarla.", installerTexte: "Se instala como una app de verdad: icono en la pantalla de inicio, pantalla completa, actualizaciones automáticas.",
-        pied: "Listamigo · gratis", confid: "Privacidad",
+        pied: "Listamigo · gratis", confid: "Privacidad", dons: "☕ Apoyar la app",
         installerAideIOS: "En iPhone: pulsa Compartir (el cuadrado con una flecha) y luego «Añadir a pantalla de inicio».",
         installerAideAutre: "Abre esta página en Chrome y luego menú ⋮ > «Instalar aplicación» (o «Añadir a pantalla de inicio»)." },
       ca: { langue: "Idioma", accroche: "La llista de la compra que s’omple entre diversos, en directe.", installer: "📲 Instal·la l’app", ouvrir: "Obre al navegador",
@@ -159,11 +161,23 @@
         a5t: "📡 Funciona sense connexió", a5: "Sense cobertura a la botiga? Tot s’envia quan torna la connexió.",
         a6t: "🔒 Privada", a6: "Només les persones convidades veuen la llista.",
         installerTitre: "Instal·la-la en 10 segons", qrPc: "A l’ordinador? Escaneja aquest codi amb el mòbil per instal·lar-la.", installerTexte: "S’instal·la com una app de veritat: icona a la pantalla d’inici, pantalla completa, actualitzacions automàtiques.",
-        pied: "Listamigo · gratuïta", confid: "Privacitat",
+        pied: "Listamigo · gratuïta", confid: "Privacitat", dons: "☕ Dona suport a l’app",
         installerAideIOS: "A l’iPhone: prem Comparteix (el quadrat amb una fletxa) i després «Afegeix a la pantalla d’inici».",
         installerAideAutre: "Obre aquesta pàgina a Chrome i després menú ⋮ > «Instal·la l’aplicació» (o «Afegeix a la pantalla d’inici»)." },
+      it: { langue: "Lingua", accroche: "La lista della spesa che si riempie in tanti, in diretta.", installer: "📲 Installa l’app", ouvrir: "Apri nel browser",
+        gratuit: "100% gratuita · Android, iPhone e computer", c1: "Ordinata per reparti", c2: "Una ricetta e i suoi ingredienti", c3: "Con o senza account",
+        pourquoi: "Perché ti piacerà", a1t: "👨‍👩‍👧 Condivisa in diretta", a1: "Quello che aggiunge uno appare subito sul telefono dell’altro.",
+        a2t: "🥦 Reparti automatici", a2: "Gli articoli si ordinano come nel supermercato, con la loro emoji.",
+        a3t: "🍳 Ricette", a3: "Scrivi «lasagne alla bolognese»: la ricetta e gli ingredienti arrivano in una lista.",
+        a4t: "🛒 Modalità negozio", a4: "Testo grande, schermo sempre acceso, quello che hai già preso va in fondo.",
+        a5t: "📡 Funziona senza rete", a5: "Niente campo in fondo al supermercato? Tutto viene inviato quando torna la rete.",
+        a6t: "🔒 Privata", a6: "Solo le persone invitate vedono la lista.",
+        installerTitre: "Installala in 10 secondi", qrPc: "Sul computer? Inquadra questo codice con il telefono per installarla.", installerTexte: "Si installa come una vera app: icona nella schermata Home, schermo intero, aggiornamenti automatici.",
+        pied: "Listamigo · gratuita", confid: "Privacy", dons: "☕ Sostieni l’app",
+        installerAideIOS: "Su iPhone: tocca Condividi (il quadrato con la freccia), poi «Aggiungi alla schermata Home».",
+        installerAideAutre: "Apri questa pagina in Chrome, poi menu ⋮ > «Installa app» (o «Aggiungi a schermata Home»)." },
     };
-    const NOMS = { fr: "Français", en: "English", es: "Español", ca: "Català" };
+    const NOMS = { fr: "Français", en: "English", es: "Español", ca: "Català", it: "Italiano" };
     // Même langue que l'appli (elle est mémorisée sous « langue »)
     let langue = localStorage.getItem("langue") || (navigator.language || "fr").slice(0, 2);
     if (!TEXTES[langue]) langue = "fr";

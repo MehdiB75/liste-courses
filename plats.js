@@ -510,4 +510,72 @@ export const PLATS = {
 🍞 Torrades de Santa Teresa
 🍓 Macedònia de fruites
 `,
+  it: `
+🍝 Spaghetti alla carbonara
+🍝 Spaghetti al pomodoro
+🍝 Spaghetti aglio, olio e peperoncino
+🍝 Spaghetti alle vongole
+🍝 Penne all'arrabbiata
+🍝 Pasta al pesto
+🍝 Pasta alla Norma
+🍝 Pasta e fagioli
+🍝 Pasta e ceci
+🍝 Bucatini all'amatriciana
+🍝 Cacio e pepe
+🍝 Tagliatelle al ragù
+🍝 Lasagne alla bolognese
+🍝 Lasagne vegetariane
+🍝 Cannelloni ricotta e spinaci
+🍝 Gnocchi al pomodoro
+🍝 Gnocchi alla sorrentina
+🍝 Orecchiette con le cime di rapa
+🍝 Pasta al forno
+🍝 Pasta con il tonno
+🍚 Risotto ai funghi
+🍚 Risotto alla milanese
+🍚 Risotto alla zucca
+🍚 Risotto ai frutti di mare
+🍚 Arancini
+🍕 Pizza margherita
+🍕 Pizza fatta in casa
+🍕 Calzone
+🍞 Focaccia
+🍞 Bruschette
+🥗 Insalata caprese
+🥗 Insalata di riso
+🥗 Panzanella
+🥗 Insalata di pasta
+🍲 Minestrone
+🍲 Pasta e lenticchie
+🍲 Zuppa di pesce
+🍲 Ribollita
+🍖 Ossobuco
+🍖 Saltimbocca alla romana
+🍖 Scaloppine al limone
+🍖 Cotoletta alla milanese
+🍖 Polpette al sugo
+🍖 Pollo alla cacciatora
+🍖 Arrosto di maiale
+🍖 Vitello tonnato
+🐟 Salmone al forno
+🐟 Orata al forno
+🍆 Parmigiana di melanzane
+🍆 Caponata
+🥔 Patate al forno
+🥚 Frittata di zucchine
+🥚 Frittata di patate
+🥞 Crêpes
+🍰 Tiramisù
+🍰 Torta di mele
+🍰 Torta al cioccolato
+🍰 Crostata di marmellata
+🍰 Ciambellone
+🍰 Pastiera
+🍮 Panna cotta
+🍮 Zabaione
+🍪 Biscotti
+🍪 Cantucci
+🍨 Affogato al caffè
+🍓 Macedonia di frutta
+`,
 };

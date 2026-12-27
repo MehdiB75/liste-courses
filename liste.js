@@ -5,16 +5,18 @@ import { getFirestore, initializeFirestore, persistentLocalCache, persistentMult
   arrayUnion, arrayRemove, deleteField }
   from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { firebaseConfig } from "./firebase-config.js?v=29";
-import { LANGUES, langue, changerLangue, t, appliquerTextes } from "./langues.js?v=29";
-import { RAYONS, classer, ordreRayon, emojiRayon } from "./catalogue.js?v=29";
-import { activerGlisser } from "./glisser.js?v=29";
-import { changerModeMagasin, modeMagasinActif, modeMagasinMemorise } from "./magasin.js?v=29";
-import { preparerRecettes } from "./recette.js?v=29";
-import { compter, retenirProvenance, chargerCloudflare, preparerStats } from "./stats.js?v=29";
-import { preparerRecompenses, coursesFinies, recetteUtilisee, verifierDefi, themesGagnes, profilPret } from "./recompenses.js?v=29";
-import { preparerInstallation } from "./installer.js?v=29";
-import { preparerConnexion, preparerCompte, changerPrenomCompte, avantChangementDeCompte, prenomGoogle } from "./compte.js?v=29";
+import { firebaseConfig } from "./firebase-config.js?v=35";
+import { LANGUES, langue, changerLangue, t, appliquerTextes } from "./langues.js?v=35";
+import { RAYONS, classer, ordreRayon, emojiRayon, normaliser } from "./catalogue.js?v=35";
+import { activerGlisser } from "./glisser.js?v=35";
+import { changerModeMagasin, modeMagasinActif, modeMagasinMemorise } from "./magasin.js?v=35";
+import { preparerRecettes } from "./recette.js?v=35";
+import { traduireNom } from "./traduction.js?v=35";
+import { compter, retenirProvenance, chargerCloudflare, preparerStats } from "./stats.js?v=35";
+import { preparerRecompenses, coursesFinies, recetteUtilisee, verifierDefi, themesGagnes, profilPret } from "./recompenses.js?v=35";
+import { preparerInstallation } from "./installer.js?v=35";
+import { lienDons } from "./dons-config.js?v=35";
+import { preparerConnexion, preparerCompte, changerPrenomCompte, avantChangementDeCompte, prenomGoogle } from "./compte.js?v=35";
 
 const $ = (id) => document.getElementById(id);
 const SECTIONS = ["config", "connexion", "acces-refuse", "accueil", "prenom-zone", "liste", "recettes", "compte"];
@@ -270,6 +272,7 @@ function creerAvatar(nom) {
   return rond;
 }
 function majAvatar(rond, nom) {
+  nom = String(nom || "").trim();
   rond.hidden = !nom;
   if (!nom) return;
   rond.textContent = [...nom.trim()][0].toUpperCase();
@@ -438,11 +441,15 @@ function abonnerMesListes() {
   }, (e) => console.warn("Mes listes", e));
 }
 
+// La preuve d'invitation : le code secret + mon identifiant. Les règles Firestore vérifient les deux :
+// la preuve laissée dans la liste par une autre personne ne peut donc pas me servir.
+const preuve = (code) => code + ":" + utilisateur.uid;
+
 // Rejoindre une liste avec un lien d'invitation (?liste=…&invit=CODE)
 async function rejoindre(id, code) {
   try {
     await avecDelai(updateDoc(doc(db, "listes", id),
-      { membres: arrayUnion(utilisateur.uid), ["noms." + utilisateur.uid]: prenom, codeUtilise: code, maj: Date.now() }));
+      { membres: arrayUnion(utilisateur.uid), ["noms." + utilisateur.uid]: prenom, codeUtilise: preuve(code), maj: Date.now() }));
     popApresChargement("invitationOk", { titre: "" }, "liste");
     ecrire("derniereListe", id);
     location.replace("?liste=" + id);   // on enlève le code de l'adresse
@@ -468,7 +475,7 @@ async function appliquerTransfert() {
   if (!transfert || !navigator.onLine) return;
   await Promise.allSettled([
     ...transfert.listes.map((l) => avecDelai(updateDoc(doc(db, "listes", l.id),
-      { membres: arrayUnion(utilisateur.uid), ["noms." + utilisateur.uid]: prenom, ...(l.code ? { codeUtilise: l.code } : {}) }))),
+      { membres: arrayUnion(utilisateur.uid), ["noms." + utilisateur.uid]: prenom, ...(l.code ? { codeUtilise: preuve(l.code) } : {}) }))),
     ...transfert.favoris.map((f) => addDoc(collection(db, "utilisateurs", utilisateur.uid, "favoris"), { ...f, date: Date.now() })),
   ]);
   effacer("transfert");
@@ -493,6 +500,13 @@ function montrerAccueil() {
     const a = document.createElement("a");
     a.href = "?liste=" + l.id;
     a.textContent = l.titre;
+    li.dataset.id = l.id;
+    li.dataset.titre = l.titre;
+    const etoile = document.createElement("button");   // ⭐ = liste en favoris (appui : la retirer)
+    etoile.type = "button";
+    etoile.className = "etoile-favori";
+    etoile.textContent = "⭐";
+    etoile.addEventListener("click", () => basculerFavori(l.id, l.titre));
     const suppr = document.createElement("button");
     suppr.type = "button";
     suppr.className = "suppr-liste";
@@ -506,10 +520,11 @@ function montrerAccueil() {
       renommer.textContent = "✏️";
       renommer.setAttribute("aria-label", t("renommerListe") + " : " + l.titre);
       renommer.addEventListener("click", () => ouvrirNom({ id: l.id, titre: l.titre }));
-      li.append(a, renommer, suppr);
-    } else li.append(a, suppr);
+      li.append(etoile, a, renommer, suppr);
+    } else li.append(etoile, a, suppr);
     return li;
   }));
+  majEtoiles();
   montrer("accueil");
 }
 
@@ -518,6 +533,8 @@ function montrerAccueil() {
 async function creerListeAvec(titre, articles = [], popCle = "popListeCreee") {
   $("erreur").hidden = true;
   if (limiteAtteinte()) { montrerAccueil(); $("limite-message").hidden = false; return; }
+  // Nom déjà pris (recette, « Refaire ») : on demande un autre nom, avec une proposition
+  if (nomPris(titre)) { ouvrirNom({ creer: { articles, popCle } }, nomLibre(titre)); return; }
   const id = crypto.randomUUID();
   const refNouvelle = doc(db, "listes", id);
   const maintenant = Date.now();
@@ -539,24 +556,46 @@ async function creerListeAvec(titre, articles = [], popCle = "popListeCreee") {
   }
 }
 // ---------- Nom d'une liste : choisi à la création, changé ensuite depuis l'accueil (créateur seulement) ----------
-let nomPour = null;   // null = nouvelle liste, sinon { id, titre } de la liste à renommer
-function ouvrirNom(liste = null) {
+// nomPour : null = nouvelle liste vide ; { id, titre } = renommer ; { creer: { articles, popCle } } = liste avec articles
+let nomPour = null;
+// Un nom ne peut servir qu'une fois parmi MES listes (sans compter les majuscules et les accents)
+function nomPris(titre, sauf = "") {
+  const cle = normaliser(titre);
+  return mesListes().some((l) => l.id !== sauf && normaliser(l.titre || "") === cle);
+}
+// Proposition libre : « Courses » → « Courses 2 », « Courses 3 »…
+function nomLibre(titre) {
+  for (let n = 2; n < 100; n++) { const essai = `${titre} ${n}`.slice(0, 60); if (!nomPris(essai)) return essai; }
+  return titre;
+}
+function ouvrirNom(liste = null, proposition = "") {
   fermerMenu();
   nomPour = liste;
-  $("t-nom").textContent = t(liste ? "nomTitreRenommer" : "nomTitreCreer");
-  $("nom-valider").textContent = t(liste ? "enregistrer" : "nomCreer");
-  $("nom-aide").hidden = !!liste;
-  $("champ-nom").value = liste ? liste.titre : "";
+  const renommer = !!(liste && liste.id);
+  $("t-nom").textContent = t(renommer ? "nomTitreRenommer" : "nomTitreCreer");
+  $("nom-valider").textContent = t(renommer ? "enregistrer" : "nomCreer");
+  $("nom-aide").hidden = renommer;
+  $("champ-nom").value = renommer ? liste.titre : proposition;
+  $("nom-erreur").hidden = true;
   ouvrirFeuille("feuille-nom");
   $("champ-nom").focus();
-  if (liste) $("champ-nom").select();
+  if ($("champ-nom").value) $("champ-nom").select();
 }
+$("champ-nom").addEventListener("input", () => { $("nom-erreur").hidden = true; });
 $("form-nom").addEventListener("submit", async (e) => {
   e.preventDefault();
   const titre = $("champ-nom").value.trim().replace(/\s+/g, " ").slice(0, 60);
   if (!titre) return;
+  const renommer = !!(nomPour && nomPour.id);
+  if (nomPris(titre, renommer ? nomPour.id : "")) {
+    $("nom-erreur").textContent = t("nomPris", { titre });
+    $("nom-erreur").hidden = false;
+    $("champ-nom").focus();
+    return;
+  }
   fermerFeuille("feuille-nom");
   if (!nomPour) { creerListeAvec(titre); return; }
+  if (nomPour.creer) { creerListeAvec(titre, nomPour.creer.articles, nomPour.creer.popCle); return; }
   const { id, titre: ancien } = nomPour;
   if (titre === ancien) return;
   const refL = doc(db, "listes", id);
@@ -747,6 +786,12 @@ $("partager-btn").addEventListener("click", () => ouvrirFeuille("feuille-partage
 // QR code de l'appli (Compte) : ouvre la page de présentation, compté comme « source_qr »
 const LIEN_APPLI = new URL("presentation.html?src=qr", location.href).href;
 $("montrer-qr").addEventListener("click", () => ouvrirFeuille("feuille-qr"));
+// Lien de dons : affiché seulement si l'adresse est remplie dans dons-config.js
+if (lienDons()) {
+  $("dons-lien").href = lienDons();
+  $("dons").hidden = false;
+  $("dons-lien").addEventListener("click", () => compter("clics_dons"));
+}
 $("qr-partager").addEventListener("click", async () => {
   const lien = LIEN_APPLI.replace("src=qr", "src=lien");
   if (navigator.share) {
@@ -813,6 +858,7 @@ function ouvrirListe() {
     $("titre").textContent = snap.data().titre;
     document.title = snap.data().titre + " – " + t("marque");
     titreActuel = snap.data().titre;
+    majEtoiles();
     majPartage();
     memoriser(listeId, snap.data().titre, d.proprietaire || "");   // garde le nom à jour dans « Mes listes »
   }, (e) => {
@@ -831,13 +877,20 @@ function ouvrirListe() {
       proprietaire: infosListe.proprietaire || utilisateur.uid, maj: Date.now() });
   });
 
-  // ⭐ Enregistrer la liste (ses articles) comme favorite, pour la réutiliser plus tard
+  // ⭐ Enregistrer la liste (ses articles) comme favorite, pour la réutiliser plus tard ; ou la retirer des favoris
   $("favori").addEventListener("click", async () => {
-    const articles = [...lignes.values()].map((li) => ({ nom: li.donnees.nom, precision: li.donnees.precision || "", qte: li.donnees.qte || 1 }));
     const titre = titreActuel || t("titreDefaut");
+    if (favoriDe(listeId, titre)) { basculerFavori(listeId, titre); return; }
+    const articles = [...lignes.values()].map((li) => ({ nom: li.donnees.nom, precision: li.donnees.precision || "", qte: li.donnees.qte || 1 }));
+    // Une seule fois en favoris : l'étoile apparaît tout de suite, un 2e appui la retire au lieu de recopier la liste
+    const ref = doc(collection(db, "utilisateurs", utilisateur.uid, "favoris"));
+    const nouveau = { titre, articles, liste: listeId, date: Date.now() };
+    favoris = [{ id: ref.id, ...nouveau }, ...favoris];
+    afficherFavoris();
     pop(t("popFavori", { titre }), "liste");
-    await addDoc(collection(db, "utilisateurs", utilisateur.uid, "favoris"), { titre, articles, date: Date.now() });
+    await setDoc(ref, nouveau).catch((e) => console.warn(e));
   });
+  $("titre-favori").addEventListener("click", () => basculerFavori(listeId, titreActuel));
   // Liste tout juste créée (ancien lien) : on retire le paramètre
   if (parametres.get("nouvelle")) history.replaceState(null, "", "?liste=" + listeId);
 
@@ -966,15 +1019,16 @@ function ouvrirListe() {
     const d = li.donnees;
     const p = li.parts;
     const qte = d.qte || 1;
+    const nom = traduireNom(d.nom, langue);   // dans la langue de chacun (la liste partagée ne change pas)
     p.case_.checked = !!d.fait;
-    p.case_.setAttribute("aria-label", complet(d.nom, d.precision));
+    p.case_.setAttribute("aria-label", complet(nom, d.precision));
     p.emoji.textContent = classer(d.nom).emoji;
-    p.etiquette.textContent = d.nom;
+    p.etiquette.textContent = nom;
     p.detail.textContent = d.precision || "";
     p.detail.hidden = !d.precision;
     p.pastille.textContent = "×" + qte;
     p.pastille.hidden = qte <= 1;
-    p.ouvrir.setAttribute("aria-label", t("modifierNom", { nom: avecQte(complet(d.nom, d.precision), qte) }));
+    p.ouvrir.setAttribute("aria-label", t("modifierNom", { nom: avecQte(complet(nom, d.precision), qte) }));
     majAvatar(p.avatar, d.par);
     p.fondCocher.textContent = d.fait ? t("glisserDecocher") : t("glisserCocher");
     p.fondSupprimer.textContent = t("glisserSupprimer");
@@ -989,7 +1043,7 @@ function ouvrirListe() {
     const li = lignes.get(id);
     if (!li) return;
     articleOuvert = id;
-    $("fa-nom").value = li.donnees.nom;
+    $("fa-nom").value = traduireNom(li.donnees.nom, langue);
     $("fa-precision").value = li.donnees.precision || "";
     qteFiche.value = String(li.donnees.qte || 1);
     ouvrirFeuille("feuille-article");
@@ -1000,7 +1054,9 @@ function ouvrirListe() {
     fermerFeuille("feuille-article");
     if (!li) return;
     const id = articleOuvert;
-    const nom = $("fa-nom").value.trim();
+    // Nom pas changé (même s'il est affiché traduit) : on garde le nom d'origine de la liste
+    const saisi = $("fa-nom").value.trim();
+    const nom = saisi === traduireNom(li.donnees.nom, langue) ? li.donnees.nom : saisi;
     const precision = $("fa-precision").value.trim();
     const qte = Number(qteFiche.value);
     if (!nom) return;
@@ -1107,14 +1163,16 @@ function ouvrirListe() {
   }
 
   surChangementDeLangue(() => { lignes.forEach((li) => majLigne(li)); ranger(); });
+  // Un article mal formé (par exemple un nombre à la place du nom) ne doit pas bloquer l'affichage de la liste
+  const propre = (d) => ({ ...d, nom: String(d.nom ?? "?"), precision: String(d.precision || ""), par: String(d.par || "") });
   onSnapshot(query(refArticles, orderBy("date")), (snap) => {
     snap.docChanges().forEach((ch) => {
       const id = ch.doc.id;
       if (ch.type === "removed") { lignes.get(id)?.remove(); lignes.delete(id); }
-      else if (ch.type === "added") { lignes.set(id, creerLigne(id, ch.doc.data())); }
+      else if (ch.type === "added") { lignes.set(id, creerLigne(id, propre(ch.doc.data()))); }
       else {   // modifié : on met à jour sur place
         const li = lignes.get(id);
-        li.donnees = ch.doc.data();
+        li.donnees = propre(ch.doc.data());
         majLigne(li);
       }
     });
@@ -1262,10 +1320,19 @@ function ligneFavori(f) {
   const petit = document.createElement("small");
   petit.textContent = t("favoriArticles", { n: f.articles.length });
   nom.append(f.titre, petit);
+  // « Ouvrir » la vraie liste si je la vois encore ; « Refaire » repart d'une copie (nouvelle liste)
+  const origine = listeDuFavori(f);
+  const ouvrir = document.createElement("button");
+  ouvrir.type = "button";
+  ouvrir.className = "petit-btn fav-ouvrir";
+  ouvrir.textContent = t("favoriOuvrir");
+  ouvrir.hidden = !origine;
+  ouvrir.addEventListener("click", () => { if (origine) allerA(origine.id); });
   const utiliser = document.createElement("button");
   utiliser.type = "button";
-  utiliser.className = "petit-btn";
-  utiliser.textContent = t("favoriUtiliser");
+  utiliser.className = origine ? "lien-btn fav-refaire" : "petit-btn fav-refaire";
+  utiliser.textContent = t("favoriRefaire");
+  utiliser.setAttribute("aria-label", t("favoriRefaireAria", { titre: f.titre }));
   utiliser.addEventListener("click", () => creerListeAvec(f.titre, f.articles, "popFavoriListe"));
   const suppr = document.createElement("button");
   suppr.type = "button";
@@ -1273,18 +1340,52 @@ function ligneFavori(f) {
   suppr.textContent = "✕";
   suppr.setAttribute("aria-label", t("favoriSupprimer", { titre: f.titre }));
   suppr.addEventListener("click", () => deleteDoc(doc(db, "utilisateurs", utilisateur.uid, "favoris", f.id)));
-  li.append(nom, utiliser, suppr);
+  const actions = document.createElement("span");
+  actions.className = "fav-actions";
+  actions.append(ouvrir, utiliser);
+  li.append(nom, actions, suppr);
   return li;
+}
+// La liste d'origine d'un favori, si elle est encore dans mes listes (anciens favoris : même nom)
+function listeDuFavori(f) {
+  const listes = mesListes();
+  if (f.liste) return listes.find((l) => l.id === f.liste) || null;
+  const memeNom = listes.filter((l) => l.titre === f.titre);
+  return memeNom.length === 1 ? memeNom[0] : null;
 }
 function afficherFavoris() {
   $("favoris").replaceChildren(...favoris.map(ligneFavori));
   $("favoris-vide").hidden = favoris.length > 0;
-  $("accueil-favoris-liste").replaceChildren(...favoris.map((f) => {
-    const li = ligneFavori(f);
-    li.querySelector(".fav-suppr").remove();   // sur l'accueil : seulement « Créer la liste »
-    return li;
-  }));
+  $("accueil-favoris-liste").replaceChildren(...favoris.map(ligneFavori));
   $("accueil-favoris").hidden = favoris.length === 0;
+  majEtoiles();
+}
+// Le favori d'une liste : celui qui garde son identifiant, ou (anciens favoris) celui qui a le même titre
+function favoriDe(id, titre) {
+  return favoris.find((f) => f.liste === id) || favoris.find((f) => !f.liste && titre && f.titre === titre) || null;
+}
+// Appui sur ⭐ : retire la liste des favoris
+async function basculerFavori(id, titre) {
+  const f = favoriDe(id, titre);
+  if (!f) return;
+  pop(t("popFavoriRetire", { titre: f.titre }), "retrait");
+  favoris = favoris.filter((x) => x.id !== f.id);
+  afficherFavoris();
+  await deleteDoc(doc(db, "utilisateurs", utilisateur.uid, "favoris", f.id)).catch((e) => console.warn(e));
+}
+// Étoiles : à côté du titre de la liste ouverte, dans le menu ⋯ et sur l'accueil
+function majEtoiles() {
+  const ouverte = listeId ? favoriDe(listeId, titreActuel) : null;
+  $("titre-favori").hidden = !ouverte;
+  $("titre-favori").setAttribute("aria-label", t("favoriRetirer"));
+  $("titre-favori").title = t("favoriRetirer");
+  $("favori").textContent = ouverte ? t("favoriRetirerMenu") : t("favoriMenu");
+  document.querySelectorAll("#accueil-listes li").forEach((li) => {
+    const b = li.querySelector(".etoile-favori");
+    const est = !!favoriDe(li.dataset.id, li.dataset.titre);
+    b.hidden = !est;
+    b.setAttribute("aria-label", t("favoriRetirer") + " : " + li.dataset.titre);
+  });
 }
 surChangementDeLangue(afficherFavoris);
 

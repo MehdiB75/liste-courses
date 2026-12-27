@@ -4,8 +4,8 @@ rules_version = '2';
 // Idée : chaque liste garde la liste de ses participants (« membres », des identifiants de compte).
 // - Seuls les participants peuvent lire et modifier une liste et ses articles.
 // - Pour rejoindre une liste, il faut son lien d'invitation, qui contient un code secret.
-// - Les anciennes listes (créées avant la v14) restent « ouvertes » à toute personne connectée
-//   (membre ou invité) tant qu'un participant ne les a pas réservées avec le bouton 🔒.
+// - Les anciennes listes (créées avant la v14) ne sont plus « ouvertes » : seuls leurs participants y ont accès.
+//   AVANT de publier ces règles, chaque personne doit avoir ouvert ses anciennes listes au moins une fois.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -13,8 +13,8 @@ service cloud.firestore {
     function moi() { return request.auth.uid; }
     function participants(d) { return d.get('membres', []); }
     function estParticipant(d) { return connecte() && moi() in participants(d); }
-    function estOuverte(d) { return d.get('ouverte', true) == true; }   // pas de champ = ancienne liste
-    function aAcces(d) { return estParticipant(d) || (connecte() && estOuverte(d)); }
+    // Un texte facultatif, avec une longueur maximale
+    function texteOk(d, champ, max) { return !(champ in d) || (d[champ] is string && d[champ].size() <= max); }
     function membreCompte() { return connecte() && request.auth.token.firebase.sign_in_provider != 'anonymous'; }
 
     // Défi de coloc : « courses finies » compte au plus une fois toutes les 3 heures par liste,
@@ -30,10 +30,32 @@ service cloud.firestore {
         && apres.finiesN == (avant.get('finiesMois', 0) == apres.finiesMois ? avant.get('finiesN', 0) + 1 : 1));
     }
 
+    // Participants : personne n'est ajouté ici (il faut passer par l'invitation).
+    // Chacun peut se retirer lui-même ; seul le créateur peut retirer quelqu'un d'autre.
+    function estCreateur() { return resource.data.get('proprietaire', null) == moi(); }
+    function sansCreateur() { return resource.data.get('proprietaire', null) == null; }
+    function touche(champs) { return request.resource.data.diff(resource.data).affectedKeys().hasAny(champs); }
+    function membresOk() {
+      let avant = participants(resource.data).toSet();
+      let apres = participants(request.resource.data).toSet();
+      return !touche(['membres']) || (request.resource.data.membres is list
+        && apres.difference(avant).size() == 0
+        && (estCreateur() || avant.difference(apres).hasOnly([moi()])));
+    }
+    // Prénoms : chacun change seulement le sien (le créateur peut aussi effacer celui d'une personne retirée)
+    function nomsOk() {
+      let n = request.resource.data.get('noms', {});
+      return n is map && n.size() <= 60 && (!(moi() in n) || (n[moi()] is string && n[moi()].size() <= 100));
+    }
+    function mesNomsSeulement() {
+      let d = request.resource.data.get('noms', {}).diff(resource.data.get('noms', {}));
+      return d.affectedKeys().hasOnly([moi()]) || (estCreateur() && d.addedKeys().union(d.changedKeys()).hasOnly([moi()]));
+    }
+
     match /listes/{id} {
-      // Lire une liste : participant, ou liste encore ouverte
+      // Lire une liste : seulement ses participants
       // (une liste qui n'existe plus peut être « lue » : l'appli peut alors dire qu'elle a été supprimée)
-      allow get: if resource == null || aAcces(resource.data);
+      allow get: if resource == null || estParticipant(resource.data);
       // « Mes listes » : seulement les listes dont je suis participant
       allow list: if connecte() && moi() in resource.data.membres;
 
@@ -42,7 +64,11 @@ service cloud.firestore {
         && request.resource.data.proprietaire == moi()
         && request.resource.data.membres == [moi()]
         && request.resource.data.ouverte == false
-        && request.resource.data.code is string && request.resource.data.code.size() >= 12;
+        && request.resource.data.code is string && request.resource.data.code.size() >= 12
+        && request.resource.data.code.size() <= 100
+        && request.resource.data.keys().hasOnly(['titre', 'maj', 'proprietaire', 'membres', 'noms', 'ouverte', 'code'])
+        && texteOk(request.resource.data, 'titre', 200)
+        && nomsOk();
 
       // Modifier une liste
       allow update: if
@@ -50,6 +76,15 @@ service cloud.firestore {
         //    mais ne peut pas voler la liste (le propriétaire ne change pas, sauf s'il n'y en avait pas)
         (estParticipant(resource.data)
           && finOk()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+            ['titre', 'maj', 'proprietaire', 'membres', 'noms', 'ouverte', 'code', 'finiesN', 'finiesMois', 'derniereFin'])
+          && membresOk() && nomsOk() && mesNomsSeulement()
+          && texteOk(request.resource.data, 'titre', 200)
+          // une liste réservée ne peut pas être rouverte à tout le monde
+          && (!touche(['ouverte']) || request.resource.data.ouverte == false)
+          // le code secret : seulement le créateur (ou un participant si la liste n'a pas encore de créateur)
+          && (!touche(['code']) || ((estCreateur() || sansCreateur())
+              && request.resource.data.code is string && request.resource.data.code.size() >= 12 && request.resource.data.code.size() <= 100))
           // le nom de la liste : seulement son créateur (ou n'importe quel participant si elle n'en a pas encore)
           && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['titre'])
               || resource.data.get('proprietaire', null) == null
@@ -58,19 +93,46 @@ service cloud.firestore {
               || (resource.data.get('proprietaire', null) == null && request.resource.data.proprietaire == moi())))
         ||
         // 2) Quelqu'un rejoint la liste : il s'ajoute lui-même (et son prénom), rien d'autre,
-        //    avec le bon code d'invitation (ou sans code si la liste est encore ouverte)
+        //    avec le bon code d'invitation, suivi de son propre identifiant (« CODE:identifiant »).
+        //    Sans l'identifiant, le code laissé dans la liste par l'invité précédent suffirait à entrer.
         (connecte()
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['membres', 'noms', 'codeUtilise', 'maj'])
           && request.resource.data.membres.toSet() == participants(resource.data).toSet().union([moi()].toSet())
           && request.resource.data.get('noms', {}).diff(resource.data.get('noms', {})).affectedKeys().hasOnly([moi()])
-          && (estOuverte(resource.data) || request.resource.data.get('codeUtilise', '') == resource.data.code));
+          && request.resource.data.membres.size() <= 50 && nomsOk()
+          && resource.data.get('code', '').size() >= 12
+          && request.resource.data.get('codeUtilise', '') == resource.data.code + ':' + moi());
 
       // Supprimer une liste : seulement son propriétaire
       allow delete: if connecte() && resource.data.get('proprietaire', null) == moi();
 
-      // Articles et journal d'une liste : mêmes droits que la liste elle-même
-      match /{sousCollection}/{docId} {
-        allow read, write: if aAcces(get(/databases/$(database)/documents/listes/$(id)).data);
+      // Articles et journal d'une liste : seulement ses participants, et seulement au format de l'appli
+      function laListe() { return get(/databases/$(database)/documents/listes/$(id)).data; }
+      function qteOk(d) { return !('qte' in d) || (d.qte is number && d.qte >= 1 && d.qte <= 100); }
+      function articleOk(d) {
+        return d.nom is string && d.nom.size() >= 1 && d.nom.size() <= 200
+          && texteOk(d, 'precision', 200) && qteOk(d) && (!('fait' in d) || d.fait is bool);
+      }
+      match /articles/{docId} {
+        allow read, delete: if estParticipant(laListe());
+        allow create: if estParticipant(laListe())
+          && request.resource.data.keys().hasOnly(['nom', 'precision', 'qte', 'fait', 'par', 'date'])
+          && articleOk(request.resource.data) && texteOk(request.resource.data, 'par', 100)
+          && (request.resource.data.get('par', '') == '' || request.resource.data.par.trim().size() > 0)
+          && request.resource.data.date is number;
+        allow update: if estParticipant(laListe())
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nom', 'precision', 'qte', 'fait'])
+          && articleOk(request.resource.data);
+      }
+      // Journal : on ajoute, on ne modifie jamais. Seul le créateur l'efface (quand il supprime la liste).
+      match /journal/{docId} {
+        allow read: if estParticipant(laListe());
+        allow create: if estParticipant(laListe())
+          && request.resource.data.keys().hasOnly(['action', 'nom', 'ancien', 'texte', 'par', 'date'])
+          && texteOk(request.resource.data, 'action', 30) && texteOk(request.resource.data, 'nom', 20000)
+          && texteOk(request.resource.data, 'ancien', 500) && texteOk(request.resource.data, 'texte', 21000)
+          && texteOk(request.resource.data, 'par', 100) && request.resource.data.date is number;
+        allow delete: if estParticipant(laListe()) && laListe().get('proprietaire', null) == moi();
       }
     }
 

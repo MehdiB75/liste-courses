@@ -745,3 +745,19 @@ body.magasin .pastille-qte { font-size: 1.3rem; }
 .feuille { overflow-y: auto; overscroll-behavior: contain; }
 .feuille-tete { position: sticky; top: -1rem; z-index: 5; margin: -1rem -1.1rem 0.4rem; padding: 1rem 1.1rem 0.5rem;
   background: var(--fond); border-radius: 1.4rem 1.4rem 0 0; }
+/* v32 : soutenir l'appli (dons) */
+.dons { margin-top: 1rem; }
+.dons h2 { margin-bottom: 0.3rem; }
+.dons-btn { display: block; width: 100%; margin-top: 0.5rem; text-align: center; text-decoration: none; }
+/* v34 : étoile des favoris (à côté du titre et sur l'accueil) */
+.titre-favori, .etoile-favori { flex: none; width: 2.4rem; height: 2.4rem; padding: 0; font-size: 1.15rem; line-height: 1;
+  background: none; border: 0; border-radius: 50%; cursor: pointer; vertical-align: middle; }
+.titre-favori[hidden], .etoile-favori[hidden] { display: none; }
+.titre-favori:hover, .etoile-favori:hover, .titre-favori:focus-visible, .etoile-favori:focus-visible { background: color-mix(in srgb, var(--texte) 10%, transparent); }
+.etoile-favori { margin-right: -0.3rem; }
+/* v34 : favoris « Ouvrir » / « Refaire », nom déjà pris */
+.fav-actions { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.2rem 0.5rem; }
+.fav-actions [hidden] { display: none; }
+.fav-refaire.lien-btn { font-size: 0.9rem; }
+.nom-erreur { margin: 0.2rem 0 0; color: #c62828; font-weight: 700; }
+[data-theme="sombre"] .nom-erreur, [data-theme="neon"] .nom-erreur, [data-theme="disco"] .nom-erreur { color: #ff8a80; }

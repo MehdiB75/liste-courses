@@ -3,13 +3,14 @@
 // L'appel à l'IA passe par le petit serveur Cloudflare (dossier assistant-recettes-serveur) :
 // aucune clé ni secret n'est dans ce fichier.
 
-import { ADRESSE_RECETTES } from "./ia-config.js?v=29";
-import { langue, t } from "./langues.js?v=29";
-import { classer, normaliser } from "./catalogue.js?v=29";
-import { PLATS } from "./plats.js?v=29";
+import { ADRESSE_RECETTES } from "./ia-config.js?v=35";
+import { langue, t } from "./langues.js?v=35";
+import { classer, normaliser } from "./catalogue.js?v=35";
+import { PLATS } from "./plats.js?v=35";
 
 const $ = (id) => document.getElementById(id);
 let recette = null;   // la dernière fiche reçue
+let derniereDemande = null;   // { plat, personnes } : pour redemander la recette si on change de langue
 
 let donnerJeton = async () => "";   // fourni par liste.js : le jeton du compte connecté
 
@@ -229,6 +230,7 @@ export function preparerRecettes({ surNouvelleListe, surAjouterIci, jeton, estMe
     e.preventDefault();
     const plat = $("recette-plat").value.trim();
     if (!plat) return;
+    derniereDemande = { plat, personnes: menu.value };
     fermerPropositions();
     if (!ADRESSE_RECETTES) { message(t("recetteNonConfig")); return; }
     if (!navigator.onLine) { message(t("recetteHorsLigne")); return; }
@@ -250,6 +252,14 @@ export function preparerRecettes({ surNouvelleListe, surAjouterIci, jeton, estMe
       bouton.textContent = t("recetteVoir");
     }
   });
+
+  // Changement de langue avec une recette affichée : on la redemande dans la nouvelle langue
+  $("langue").addEventListener("change", () => setTimeout(() => {
+    if (!recette || $("fiche").hidden || !derniereDemande || !navigator.onLine || $("recette-voir").disabled) return;
+    $("recette-plat").value = derniereDemande.plat;
+    menu.value = derniereDemande.personnes;
+    $("form-recette").requestSubmit();
+  }, 50));
 
   $("recette-nouvelle-liste").addEventListener("click", () => {
     const articles = ingredientsChoisis();
